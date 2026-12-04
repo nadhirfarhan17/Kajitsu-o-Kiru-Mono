@@ -4,6 +4,7 @@ package com.nadhirfarhansuseno.kajitsuokirumono.core.engine;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.Blade;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.Bomb;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.Fruit;
+import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.HeartItem;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.NormalFruit;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.PotionItem;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.ToughFruit;
@@ -42,8 +43,20 @@ public class GameSession {
     private static final double RED_BOMB_RATIO = 0.20;
     private static final double POTION_SPAWN_CHANCE = 0.08;
 
+    // Sistem nyawa
+    public static final int START_LIVES = 3;
+    public static final int MAX_LIVES = 5;
+
+    // Peluang hati muncul per gelombang (hanya kalau nyawa belum penuh).
+    private static final double HEART_SPAWN_CHANCE = 0.12;
+    private static final double HEART_SPAWN_CHANCE_LOW_LIVES = 0.22;
+    // Kalau sudah lama tidak ada hati, peluangnya dinaikkan (pity timer).
+    private static final double HEART_PITY_SECONDS = 18.0;
+    private static final double HEART_PITY_CHANCE = 0.50;
+
     private static final double FRENZY_SPEED_MULTIPLIER = 1.5;
     private static final double FRENZY_SPAWN_INTERVAL_MULTIPLIER = 0.6;
+    public static final double COMBO_WINDOW = 2.0;
 
     private static final int SCREEN_WIDTH = 1280;
     private static final int SCREEN_HEIGHT = 720;
@@ -75,9 +88,12 @@ public class GameSession {
 
     private int lives;
     private int coinsEarned;
+    private double timeSinceLastHeart;
 
     private double elapsedTime;
     private double spawnTimer;
+    private double comboTimer;
+    private int comboCount;
 
     private boolean gameOver;
 
@@ -117,10 +133,13 @@ public class GameSession {
 
         this.bladeManager.setSpeedLevel(playerStats.getSpeed());
 
-        this.lives = 3;
+        this.lives = START_LIVES;
+        this.timeSinceLastHeart = 0;
         this.coinsEarned = 0;
         this.elapsedTime = 0;
         this.spawnTimer = 0;
+        this.comboTimer = 0;
+        this.comboCount = 0;
         this.gameOver = false;
     }
 
@@ -130,10 +149,13 @@ public class GameSession {
         }
 
         elapsedTime += deltaTime;
+        timeSinceLastHeart += deltaTime;
 
+        updateComboTimer(deltaTime);
         potionSystem.update(deltaTime);
         difficultySystem.update(deltaTime);
         statDegradationSystem.update(deltaTime);
+        bladeManager.updateCooldown(deltaTime);
 
         bladeManager.setSpeedLevel(playerStats.getSpeed());
 
@@ -180,6 +202,50 @@ public class GameSession {
                 random.nextDouble() < POTION_SPAWN_CHANCE) {
             spawnRandomPotion();
         }
+
+        if (!gameOver && shouldSpawnHeart()) {
+            spawnHeart();
+        }
+    }
+
+    private boolean shouldSpawnHeart() {
+        // Nyawa penuh: tidak perlu hati lagi.
+        if (lives >= MAX_LIVES) {
+            return false;
+        }
+
+        // Jangan numpuk: cukup satu hati di layar.
+        for (Fruit fruit : fruits) {
+            if (fruit instanceof HeartItem && !fruit.isSliced()) {
+                return false;
+            }
+        }
+
+        double chance = lives <= 2
+                ? HEART_SPAWN_CHANCE_LOW_LIVES
+                : HEART_SPAWN_CHANCE;
+
+        if (timeSinceLastHeart >= HEART_PITY_SECONDS) {
+            chance = Math.max(chance, HEART_PITY_CHANCE);
+        }
+
+        return random.nextDouble() < chance;
+    }
+
+    private void spawnHeart() {
+        double spawnX = SPAWN_MARGIN +
+                random.nextDouble() *
+                        (SCREEN_WIDTH - SPAWN_MARGIN * 2);
+
+        HeartItem heart = spawnSystem.spawnHeart(
+                SCREEN_WIDTH,
+                SCREEN_HEIGHT,
+                getSpeedMultiplier()
+        );
+
+        heart.setX(spawnX);
+        addFruit(heart);
+        timeSinceLastHeart = 0;
     }
 
     private List<Double> generateSpawnPositions(int amount) {
@@ -251,11 +317,9 @@ public class GameSession {
 
         double speedMultiplier = getSpeedMultiplier();
 
-        int normalDurability =
-                playerStats.getDurability() >= 5 ? 1 : 2;
-
-        int toughDurability =
-                playerStats.getDurability() >= 5 ? 3 : 4;
+        int durabilityLevel = playerStats.getDurability();
+        int normalDurability = getNormalFruitDurability(durabilityLevel);
+        int toughDurability = getToughFruitDurability(durabilityLevel);
 
         Fruit spawnedFruit;
 
@@ -294,6 +358,21 @@ public class GameSession {
         addFruit(spawnedFruit);
     }
 
+
+    private int getNormalFruitDurability(int level) {
+        if (level >= 6) return 1;
+        if (level >= 2) return 2;
+        return 3;
+    }
+
+    private int getToughFruitDurability(int level) {
+        if (level >= 8) return 1;
+        if (level >= 6) return 2;
+        if (level >= 4) return 3;
+        if (level >= 2) return 4;
+        return 5;
+    }
+
     private void spawnRandomPotion() {
         double spawnX = SPAWN_MARGIN +
                 random.nextDouble() *
@@ -324,7 +403,9 @@ public class GameSession {
                 continue;
             }
 
-            fruit.setMovementSpeedMultiplier(movementMultiplier);
+            fruit.setMovementSpeedMultiplier(
+                    SpawnSystem.FRUIT_SLOW_MOTION * movementMultiplier
+            );
 
             fruit.update(deltaTime, SCREEN_WIDTH, SCREEN_HEIGHT);
 
@@ -426,9 +507,18 @@ public class GameSession {
                 continue;
             }
 
-            if (!hitFruitsThisStroke.add(fruit)) {
+            if (hitFruitsThisStroke.contains(fruit)) {
                 continue;
             }
+
+            // Speed upgrade controls how frequently the blade can register a hit.
+            // One successful fruit hit consumes one cooldown; denied hits remain retryable.
+            if ((fruit instanceof NormalFruit || fruit instanceof ToughFruit)
+                    && !bladeManager.canSlice()) {
+                continue;
+            }
+
+            hitFruitsThisStroke.add(fruit);
 
             if (fruit instanceof NormalFruit normalFruit) {
                 normalFruit.takeDamage();
@@ -462,6 +552,10 @@ public class GameSession {
                 inventoryManager.addPotion(
                         potionItem.getPotionType()
                 );
+
+            } else if (fruit instanceof HeartItem heartItem) {
+                heartItem.slice();
+                gainLife(heartItem);
 
             } else if (fruit instanceof Bomb bomb) {
 
@@ -585,28 +679,55 @@ public class GameSession {
             return;
         }
 
-        int awardedScore = 0;
+        int baseScore = 0;
         int coins = 0;
 
         if (fruit instanceof NormalFruit) {
-            awardedScore = scoreManager.addScore(NORMAL_FRUIT_SCORE);
+            baseScore = NORMAL_FRUIT_SCORE;
             coins = coinDropSystem.calculateNormalFruitCoins();
-
         } else if (fruit instanceof ToughFruit) {
-            awardedScore = scoreManager.addScore(TOUGH_FRUIT_SCORE);
+            baseScore = TOUGH_FRUIT_SCORE;
             coins = coinDropSystem.calculateToughFruitCoins();
         }
 
-        coinManager.addCoins(coins);
+        comboCount++;
+        comboTimer = COMBO_WINDOW;
 
-        pendingRewardEvents.add(
-                new RewardEvent(
-                        fruit.getX(),
-                        fruit.getY(),
-                        awardedScore,
-                        coins
-                )
-        );
+        int comboBonusScore = calculateComboBonusScore(comboCount);
+        int comboBonusCoins = calculateComboBonusCoins(comboCount);
+        int awardedScore = scoreManager.addScore(baseScore + comboBonusScore);
+        int totalCoins = coins + comboBonusCoins;
+        coinManager.addCoins(totalCoins);
+
+        pendingRewardEvents.add(new RewardEvent(
+                fruit.getX(), fruit.getY(), awardedScore, totalCoins,
+                comboCount >= 2 ? comboCount : 0
+        ));
+    }
+
+    private void updateComboTimer(double deltaTime) {
+        if (comboCount <= 0) return;
+        comboTimer -= deltaTime;
+        if (comboTimer <= 0) {
+            comboCount = 0;
+            comboTimer = 0;
+        }
+    }
+
+    private int calculateComboBonusScore(int combo) {
+        if (combo < 2) return 0;
+        if (combo <= 4) return (combo - 1) * 10;
+        return 50 + (combo - 5) * 10;
+    }
+
+    private int calculateComboBonusCoins(int combo) {
+        return combo < 2 ? 0 : combo;
+    }
+
+    public int getComboCount() { return comboCount; }
+
+    public double getComboRemainingTime() {
+        return Math.max(0, comboTimer);
     }
 
     public List<RewardEvent> consumeRewardEvents() {
@@ -629,11 +750,12 @@ public class GameSession {
 
     public void addFruit(Fruit fruit) {
         if (fruit != null && !gameOver) {
-            if (potionSystem.isActive(PotionType.FRENZY)) {
-                fruit.setMovementSpeedMultiplier(
-                        FRENZY_SPEED_MULTIPLIER
-                );
-            }
+            double movementMultiplier =
+                    potionSystem.isActive(PotionType.FRENZY)
+                            ? FRENZY_SPEED_MULTIPLIER : 1.0;
+            fruit.setMovementSpeedMultiplier(
+                    SpawnSystem.FRUIT_SLOW_MOTION * movementMultiplier
+            );
 
             fruits.add(fruit);
         }
@@ -716,6 +838,18 @@ public class GameSession {
     private void bankSessionCoins() {
         coinsEarned = coinManager.getCurrentCoins();
         coinManager.bankCoins();
+    }
+
+    private void gainLife(HeartItem heart) {
+        boolean gained = lives < MAX_LIVES;
+
+        if (gained) {
+            lives++;
+        }
+
+        pendingRewardEvents.add(
+                RewardEvent.life(heart.getX(), heart.getY(), gained)
+        );
     }
 
     public void loseLife() {

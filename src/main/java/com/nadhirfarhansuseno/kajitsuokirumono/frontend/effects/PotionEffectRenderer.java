@@ -108,7 +108,7 @@ public class PotionEffectRenderer {
             int height,
             double pulse
     ) {
-        Color goldenYellow = new Color(255, 190, 45);
+        Color goldenYellow = new Color(255, 151, 83);
 
         drawEdgeGlow(
                 g2d,
@@ -126,7 +126,7 @@ public class PotionEffectRenderer {
             int height,
             double pulse
     ) {
-        Color brightGreen = new Color(60, 255, 110);
+        Color brightGreen = new Color(248, 202, 82);
 
         drawEdgeGlow(
                 g2d,

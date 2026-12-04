@@ -62,10 +62,13 @@ public abstract class Fruit {
             return;
         }
 
-        x += velocityX * deltaTime * movementSpeedMultiplier;
-        y += velocityY * deltaTime * movementSpeedMultiplier;
+        double effectiveDelta = deltaTime * movementSpeedMultiplier;
 
-        velocityY += GRAVITY * deltaTime;
+        x += velocityX * effectiveDelta;
+        y += velocityY * effectiveDelta;
+
+        // Gravitasi ikut diperlambat agar lintasan tetap natural.
+        velocityY += GRAVITY * effectiveDelta;
     }
 
     public void update(
@@ -77,10 +80,13 @@ public abstract class Fruit {
             return;
         }
 
-        x += velocityX * deltaTime * movementSpeedMultiplier;
-        y += velocityY * deltaTime * movementSpeedMultiplier;
+        double effectiveDelta = deltaTime * movementSpeedMultiplier;
 
-        velocityY += GRAVITY * deltaTime;
+        x += velocityX * effectiveDelta;
+        y += velocityY * effectiveDelta;
+
+        // Gravitasi ikut diperlambat agar lintasan tetap natural.
+        velocityY += GRAVITY * effectiveDelta;
 
         // Batas kiri
         if (x - radius < 0) {

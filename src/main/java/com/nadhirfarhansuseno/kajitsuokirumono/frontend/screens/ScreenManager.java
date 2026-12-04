@@ -2,6 +2,7 @@ package com.nadhirfarhansuseno.kajitsuokirumono.frontend.screens;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.core.managers.CoinManager;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.managers.InventoryManager;
+import com.nadhirfarhansuseno.kajitsuokirumono.core.managers.SaveManager;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.input.KeyboardInput;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.input.MouseInput;
 import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.PlayerStats;
@@ -18,11 +19,38 @@ public class ScreenManager {
     private final PlayerStats playerStats;
     private final CoinManager coinManager;
     private final InventoryManager inventoryManager;
+    private final SaveManager saveManager;
+
+    private int highScore;
 
     public ScreenManager() {
         this.playerStats = new PlayerStats();
         this.coinManager = new CoinManager();
         this.inventoryManager = new InventoryManager();
+        this.saveManager = new SaveManager();
+        this.saveManager.applySavedData(coinManager, playerStats);
+        this.highScore = Math.max(0, saveManager.getSavedValue("highScore", 0));
+    }
+
+    public int getHighScore() {
+        return highScore;
+    }
+
+    /** Catat skor akhir. Mengembalikan true kalau skor ini rekor baru. */
+    public boolean submitScore(int score) {
+        if (score > highScore) {
+            highScore = score;
+            return true;
+        }
+        return false;
+    }
+
+    public SaveManager getSaveManager() {
+        return saveManager;
+    }
+
+    public void saveProgress() {
+        saveManager.save(coinManager, playerStats, highScore);
     }
 
     public PlayerStats getPlayerStats() {

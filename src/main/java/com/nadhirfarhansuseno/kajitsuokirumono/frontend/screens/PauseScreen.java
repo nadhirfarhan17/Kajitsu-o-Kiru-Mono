@@ -2,6 +2,7 @@
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.screens;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.Button;
+import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.AnimatedBackground;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -21,6 +22,7 @@ public class PauseScreen implements Screen {
     private static final Color TEXT_COLOR = Color.WHITE;
 
     private final ScreenManager screenManager;
+    private final AnimatedBackground background = new AnimatedBackground();
     private final GameScreen gameScreen;
 
     private final List<Button> buttons = new ArrayList<>();
@@ -78,6 +80,7 @@ public class PauseScreen implements Screen {
 
     @Override
     public void update(double deltaTime) {
+        background.update(deltaTime);
     }
 
     @Override
@@ -92,6 +95,7 @@ public class PauseScreen implements Screen {
 
         graphics.setColor(BACKGROUND_COLOR);
         graphics.fillRect(0, 0, 1280, 720);
+        background.renderOverlay(graphics);
 
         drawTitle(graphics);
 

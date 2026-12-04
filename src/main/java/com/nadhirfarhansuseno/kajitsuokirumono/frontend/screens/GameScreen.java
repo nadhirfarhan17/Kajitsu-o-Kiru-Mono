@@ -4,6 +4,7 @@ package com.nadhirfarhansuseno.kajitsuokirumono.frontend.screens;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.engine.GameSession;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.Bomb;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.Fruit;
+import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.HeartItem;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.NormalFruit;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.PotionItem;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.ToughFruit;
@@ -14,6 +15,8 @@ import com.nadhirfarhansuseno.kajitsuokirumono.frontend.effects.FruitSliceRender
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.effects.ParticleSystem;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.effects.PotionEffectRenderer;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.hud.GameHUD;
+import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.AnimatedBackground;
+import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.CuteUI;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.input.KeyboardInput;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.input.MouseInput;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.input.PotionInputHandler;
@@ -21,9 +24,12 @@ import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.FruitSliceEvent;
 import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.RewardEvent;
 
 import java.awt.Color;
+import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.RenderingHints;
+import java.awt.BasicStroke;
+import java.awt.geom.Arc2D;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,6 +42,7 @@ public class GameScreen implements Screen {
     private final GameSession gameSession;
     private final PotionInputHandler potionInputHandler;
     private final GameHUD gameHUD;
+    private final AnimatedBackground background = new AnimatedBackground();
     private final MouseInput mouseInput;
 
     private final PotionEffectRenderer potionEffectRenderer;
@@ -88,6 +95,7 @@ public class GameScreen implements Screen {
             return;
         }
 
+        background.update(deltaTime);
         gameSession.update(deltaTime);
 
         potionInputHandler.update();
@@ -190,6 +198,9 @@ public class GameScreen implements Screen {
         int finalScore =
                 gameSession.getScoreManager().getScore();
 
+        boolean newRecord = screenManager.submitScore(finalScore);
+        screenManager.saveProgress();
+
         int coinsEarned =
                 gameSession.getCoinsEarned();
 
@@ -197,7 +208,8 @@ public class GameScreen implements Screen {
                 new GameOverScreen(
                         screenManager,
                         finalScore,
-                        coinsEarned
+                        coinsEarned,
+                        newRecord
                 )
         );
     }
@@ -244,6 +256,14 @@ public class GameScreen implements Screen {
                         20
                 );
 
+            } else if (fruit instanceof HeartItem) {
+                particleSystem.createEffect(
+                        fruit.getX(),
+                        fruit.getY(),
+                        new Color(255, 105, 150),
+                        22
+                );
+
             } else if (fruit instanceof Bomb bomb) {
                 Color bombColor = bomb.isInstantGameOver()
                         ? Color.RED
@@ -285,8 +305,7 @@ public class GameScreen implements Screen {
                 RenderingHints.VALUE_ANTIALIAS_ON
         );
 
-        graphics.setColor(BACKGROUND_COLOR);
-        graphics.fillRect(0, 0, 1280, 720);
+        background.render(graphics);
 
         renderFruits(graphics);
 
@@ -331,6 +350,9 @@ public class GameScreen implements Screen {
             } else if (fruit instanceof PotionItem potionItem) {
                 drawPotion(g2d, potionItem);
 
+            } else if (fruit instanceof HeartItem heartItem) {
+                drawHeartPickup(g2d, heartItem);
+
             } else if (fruit instanceof Bomb bomb) {
                 drawBomb(g2d, bomb);
             }
@@ -357,8 +379,28 @@ public class GameScreen implements Screen {
                 radius / 3
         );
 
-        g2d.setColor(new Color(40, 40, 40));
+        g2d.setColor(new Color(40, 40, 40, 150));
+        g2d.setStroke(new BasicStroke(2f));
         g2d.drawOval(x, y, radius * 2, radius * 2);
+
+        // Cute expressive face, keeping each fruit recognisable at a glance.
+        int eyeY = (int) fruit.getY() - radius / 6;
+        int eyeOffset = radius / 3;
+        g2d.setColor(new Color(45, 55, 65));
+        g2d.fillOval((int) fruit.getX() - eyeOffset - 2, eyeY, 5, 8);
+        g2d.fillOval((int) fruit.getX() + eyeOffset - 2, eyeY, 5, 8);
+        g2d.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2d.draw(new Arc2D.Double((int) fruit.getX() - 8,
+                (int) fruit.getY() - 2, 16, 12, 205, 130, Arc2D.OPEN));
+        g2d.setColor(new Color(255, 120, 130, 135));
+        g2d.fillOval((int) fruit.getX() - radius / 2 - 3,
+                (int) fruit.getY() + 4, 9, 5);
+        g2d.fillOval((int) fruit.getX() + radius / 2 - 6,
+                (int) fruit.getY() + 4, 9, 5);
+
+        // Small leaf gives the fruit a more finished cartoon silhouette.
+        g2d.setColor(new Color(74, 190, 105));
+        g2d.fillOval((int) fruit.getX() + 1, y - 7, 15, 9);
     }
 
     private void drawToughFruit(
@@ -406,92 +448,34 @@ public class GameScreen implements Screen {
             Graphics2D g2d,
             PotionItem potion
     ) {
-        int centerX = (int) potion.getX();
-        int centerY = (int) potion.getY();
-
-        int radius = potion.getRadius();
-
-        int bottleWidth = radius;
-        int bottleHeight = radius * 2;
-
-        int bottleX = centerX - bottleWidth / 2;
-        int bottleY = centerY - bottleHeight / 2;
-
-        Color potionColor = potion.getColor();
-
-        // Bottle neck
-        g2d.setColor(new Color(210, 220, 230));
-        g2d.fillRoundRect(
-                centerX - 7,
-                bottleY - 9,
-                14,
-                13,
-                4,
-                4
+        // Use the same illustrated bottle as the HUD, with a larger size in the playfield.
+        GameHUD.drawPotionIcon(
+                g2d,
+                (int) potion.getX(),
+                (int) potion.getY(),
+                Math.max(34, potion.getRadius() * 2),
+                potion.getPotionType()
         );
+    }
 
-        // Bottle cap
-        g2d.setColor(new Color(70, 75, 90));
-        g2d.fillRoundRect(
-                centerX - 9,
-                bottleY - 13,
-                18,
-                7,
-                3,
-                3
+    private void drawHeartPickup(
+            Graphics2D g2d,
+            HeartItem heart
+    ) {
+        double pulse = 1.0 + 0.07 * Math.sin(
+                gameSession.getElapsedTime() * 9.0
         );
+        int cx = (int) heart.getX();
+        int cy = (int) heart.getY();
+        double size = heart.getRadius() * 2.1 * pulse;
 
-        // Bottle body
-        g2d.setColor(new Color(220, 230, 245));
-        g2d.fillRoundRect(
-                bottleX,
-                bottleY,
-                bottleWidth,
-                bottleHeight,
-                12,
-                12
-        );
+        // Aura lembut supaya hati gampang kelihatan di antara buah.
+        g2d.setColor(new Color(255, 150, 185, 70));
+        g2d.fillOval(cx - heart.getRadius() - 8, cy - heart.getRadius() - 8,
+                heart.getRadius() * 2 + 16, heart.getRadius() * 2 + 16);
 
-        // Potion liquid
-        g2d.setColor(potionColor);
-        g2d.fillRoundRect(
-                bottleX + 4,
-                centerY,
-                bottleWidth - 8,
-                bottleHeight / 2 - 4,
-                8,
-                8
-        );
-
-        // Bottle outline
-        g2d.setColor(Color.WHITE);
-        g2d.drawRoundRect(
-                bottleX,
-                bottleY,
-                bottleWidth,
-                bottleHeight,
-                12,
-                12
-        );
-
-        // Shine
-        g2d.setColor(new Color(255, 255, 255, 180));
-        g2d.fillRoundRect(
-                bottleX + 6,
-                bottleY + 9,
-                5,
-                12,
-                4,
-                4
-        );
-
-        // Potion symbol
-        g2d.setColor(Color.WHITE);
-        g2d.drawString(
-                "P",
-                centerX - 4,
-                centerY + 8
-        );
+        CuteUI.drawHeart(g2d, cx, cy, size,
+                new Color(255, 96, 140), true);
     }
 
     private void drawBomb(

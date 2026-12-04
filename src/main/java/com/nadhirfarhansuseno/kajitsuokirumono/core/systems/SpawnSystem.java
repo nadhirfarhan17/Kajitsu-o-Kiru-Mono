@@ -2,6 +2,7 @@
 package com.nadhirfarhansuseno.kajitsuokirumono.core.systems;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.Bomb;
+import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.HeartItem;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.NormalFruit;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.PotionItem;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.ToughFruit;
@@ -11,6 +12,9 @@ import java.awt.Color;
 import java.util.Random;
 
 public class SpawnSystem {
+
+    // Gerakan buah dibuat lebih lambat tanpa mengubah tinggi lintasan.
+    public static final double FRUIT_SLOW_MOTION = 0.65;
 
     private final Random random = new Random();
 
@@ -131,5 +135,24 @@ public class SpawnSystem {
                 x, y, velocityX, velocityY,
                 radius, type, color
         );
+    }
+
+    public HeartItem spawnHeart(
+            int screenWidth,
+            int screenHeight,
+            double speedMultiplier
+    ) {
+        int radius = 34;
+
+        double x = random.nextInt(screenWidth - radius * 2) + radius;
+        double y = screenHeight + radius;
+
+        // Sedikit lebih landai dari buah supaya hati gampang dikejar.
+        double velocityX = (random.nextDouble() * 240 - 120)
+                * speedMultiplier;
+        double velocityY = -(random.nextDouble() * 120 + 700)
+                * speedMultiplier;
+
+        return new HeartItem(x, y, velocityX, velocityY, radius);
     }
 }

@@ -19,13 +19,19 @@ public class BladeManager {
         cooldownTimer = 0;
     }
 
+    public void updateCooldown(double deltaTime) {
+        if (deltaTime > 0) {
+            cooldownTimer = Math.max(0, cooldownTimer - deltaTime);
+        }
+    }
+
     public void update(
             double deltaTime,
             double mouseX,
             double mouseY,
             boolean mousePressed
     ) {
-        cooldownTimer = Math.max(0, cooldownTimer - deltaTime);
+        updateCooldown(deltaTime);
 
         if (mousePressed) {
             if (!blade.isActive()) {
@@ -66,6 +72,7 @@ public class BladeManager {
 
     public void setSpeedLevel(int speedLevel) {
         int safeLevel = Math.max(0, Math.min(10, speedLevel));
+        // Level 0 = 0.30s, level 10 = 0.10s.
         cooldown = 0.30 - (safeLevel * 0.02);
     }
 

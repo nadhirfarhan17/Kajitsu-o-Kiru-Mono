@@ -1,95 +1,78 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.screens;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.Button;
+import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.CuteUI;
+import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.AnimatedBackground;
 
-import java.awt.Color;
-import java.awt.Font;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
+import java.awt.*;
 
 public class SettingsScreen implements Screen {
-
-    private static final Color BACKGROUND_COLOR = new Color(25, 35, 55);
-    private static final Color TITLE_COLOR = new Color(255, 190, 75);
-    private static final Color TEXT_COLOR = Color.WHITE;
+    private final AnimatedBackground background = new AnimatedBackground();
 
     private final Button backButton;
 
     public SettingsScreen(ScreenManager screenManager) {
-        backButton = new Button(
-                40, 40, 150, 50,
-                "BACK",
-                () -> screenManager.setScreen(new MainMenuScreen(screenManager))
-        );
+        backButton = new Button(40, 40, 160, 54, "BACK",
+                () -> screenManager.setScreen(new MainMenuScreen(screenManager)));
     }
 
-    @Override
-    public void update(double deltaTime) {
-    }
+    @Override public void update(double deltaTime) { background.update(deltaTime); }
 
     @Override
     public void render(Graphics2D g2d) {
-        Graphics2D graphics = (Graphics2D) g2d.create();
+        Graphics2D g = (Graphics2D) g2d.create();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
-        graphics.setRenderingHint(
-                RenderingHints.KEY_ANTIALIASING,
-                RenderingHints.VALUE_ANTIALIAS_ON
-        );
+        background.render(g);
+        CuteUI.drawPanel(g, 285, 105, 710, 525);
+        CuteUI.drawTitle(g, "SETTINGS", 190, new Color(255, 116, 157), 58);
+        CuteUI.drawCentered(g, "Make your game feel just right!", new Font("SansSerif", Font.BOLD, 18),
+                new Color(145, 119, 153), 640, 225);
 
-        drawBackground(graphics);
-        drawTitle(graphics);
-        drawSettingsOptions(graphics);
+        drawOptionCard(g, 365, 275, 550, 125, "♫", "BACKGROUND MUSIC",
+                "BGM Volume: 100%", new Color(255, 164, 190), new Color(255, 116, 157));
+        drawOptionCard(g, 365, 425, 550, 125, "♪", "SOUND EFFECTS",
+                "SFX Volume: 100%", new Color(145, 220, 194), new Color(63, 174, 139));
 
-        backButton.render(graphics);
+        // Decorative volume bars matching the playful UI.
+        drawVolumeBar(g, 690, 350, new Color(255, 137, 174));
+        drawVolumeBar(g, 690, 500, new Color(89, 195, 158));
 
-        graphics.dispose();
+        backButton.render(g);
+        g.dispose();
     }
 
-    private void drawBackground(Graphics2D g2d) {
-        g2d.setColor(BACKGROUND_COLOR);
-        g2d.fillRect(0, 0, 1280, 720);
+    private void drawOptionCard(Graphics2D g, int x, int y, int w, int h,
+                                String symbol, String title, String subtitle, Color pastel, Color accent) {
+        CuteUI.drawCard(g, x, y, w, h, pastel);
+        g.setColor(pastel);
+        g.fillRoundRect(x + 20, y + 22, 76, 76, 22, 22);
+        g.setFont(new Font("SansSerif", Font.BOLD, 43));
+        g.setColor(accent);
+        FontMetrics fm = g.getFontMetrics();
+        g.drawString(symbol, x + 58 - fm.stringWidth(symbol) / 2, y + 77);
+
+        g.setFont(new Font("SansSerif", Font.BOLD, 21));
+        g.setColor(CuteUI.INK);
+        g.drawString(title, x + 120, y + 48);
+        g.setFont(new Font("SansSerif", Font.PLAIN, 17));
+        g.setColor(new Color(145, 126, 157));
+        g.drawString(subtitle, x + 120, y + 78);
     }
 
-    private void drawTitle(Graphics2D g2d) {
-        g2d.setFont(new Font("SansSerif", Font.BOLD, 56));
-        g2d.setColor(TITLE_COLOR);
-
-        String title = "SETTINGS";
-
-        int textWidth = g2d.getFontMetrics().stringWidth(title);
-
-        g2d.drawString(title, (1280 - textWidth) / 2, 180);
+    private void drawVolumeBar(Graphics2D g, int x, int y, Color accent) {
+        g.setColor(new Color(226, 215, 228));
+        g.fillRoundRect(x, y, 175, 13, 13, 13);
+        g.setColor(accent);
+        g.fillRoundRect(x, y, 175, 13, 13, 13);
+        g.setColor(Color.WHITE);
+        g.fillOval(x + 157, y - 7, 27, 27);
+        g.setColor(accent.darker());
+        g.setStroke(new BasicStroke(2f));
+        g.drawOval(x + 157, y - 7, 27, 27);
     }
 
-    private void drawSettingsOptions(Graphics2D g2d) {
-        g2d.setFont(new Font("SansSerif", Font.BOLD, 25));
-        g2d.setColor(TEXT_COLOR);
-
-        g2d.drawString("Background Music", 350, 330);
-        g2d.drawString("Sound Effects", 350, 430);
-
-        g2d.setFont(new Font("SansSerif", Font.PLAIN, 18));
-
-        g2d.drawString("BGM Volume: 100%", 350, 370);
-        g2d.drawString("SFX Volume: 100%", 350, 470);
-
-        g2d.setColor(new Color(150, 150, 150));
-
-        g2d.drawRoundRect(650, 345, 280, 12, 12, 12);
-        g2d.fillOval(920, 337, 28, 28);
-
-        g2d.drawRoundRect(650, 445, 280, 12, 12, 12);
-        g2d.fillOval(920, 437, 28, 28);
-    }
-
-    @Override
-    public void onMouseMoved(int mouseX, int mouseY) {
-        backButton.updateHover(mouseX, mouseY);
-    }
-
-    @Override
-    public void onMouseClicked(int mouseX, int mouseY) {
-        backButton.onClick(mouseX, mouseY);
-    }
+    @Override public void onMouseMoved(int mouseX, int mouseY) { backButton.updateHover(mouseX, mouseY); }
+    @Override public void onMouseClicked(int mouseX, int mouseY) { backButton.onClick(mouseX, mouseY); }
 }

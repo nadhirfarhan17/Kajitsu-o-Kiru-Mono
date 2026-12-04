@@ -4,6 +4,8 @@ package com.nadhirfarhansuseno.kajitsuokirumono.core.managers;
 import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.PlayerStats;
 
 import java.io.FileInputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.Properties;
@@ -44,13 +46,15 @@ public class SaveManager {
                 String.valueOf(highScore)
         );
 
-        try (FileOutputStream output =
-                     new FileOutputStream(SAVE_PATH)) {
-
-            properties.store(output, "Kajitsu o Kiru Mono Save Data");
+        try {
+            Path savePath = Path.of(SAVE_PATH);
+            Files.createDirectories(savePath.getParent());
+            try (FileOutputStream output = new FileOutputStream(savePath.toFile())) {
+                properties.store(output, "Kajitsu o Kiru Mono Save Data");
+            }
 
         } catch (IOException e) {
-            e.printStackTrace();
+            System.err.println("Unable to save game data: " + e.getMessage());
         }
     }
 
