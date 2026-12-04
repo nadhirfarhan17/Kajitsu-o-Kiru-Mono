@@ -1,3 +1,4 @@
+
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.assets;
 
 import javax.imageio.ImageIO;
@@ -23,27 +24,19 @@ public class AssetManager {
             return images.get(path);
         }
 
-        BufferedImage image = null;
-
-        try (InputStream input = getClass().getResourceAsStream(path)) {
-            if (input == null) {
-                System.err.println("Image not found: " + path);
-            } else {
-                image = ImageIO.read(input);
-
-                if (image == null) {
-                    System.err.println("Unsupported image format: " + path);
-                }
-            }
-        } catch (IOException e) {
-            System.err.println(
-                    "Failed to load image: " + path + " (" + e.getMessage() + ")"
+        try {
+            BufferedImage image = ImageIO.read(
+                    getClass().getResourceAsStream(path)
             );
+
+            images.put(path, image);
+
+            return image;
+
+        } catch (IOException | IllegalArgumentException e) {
+            System.err.println("Failed to load image: " + path);
+            return null;
         }
-
-        images.put(path, image);
-
-        return image;
     }
 
     public Font loadFont(String path, float size) {
@@ -54,6 +47,7 @@ public class AssetManager {
         }
 
         try (InputStream input = getClass().getResourceAsStream(path)) {
+
             if (input == null) {
                 throw new IOException("Font not found: " + path);
             }
@@ -66,6 +60,7 @@ public class AssetManager {
             fonts.put(key, font);
 
             return font;
+
         } catch (Exception e) {
             System.err.println("Failed to load font: " + path);
             return new Font("SansSerif", Font.PLAIN, (int) size);

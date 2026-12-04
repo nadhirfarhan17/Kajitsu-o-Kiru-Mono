@@ -484,17 +484,18 @@ public class GameSession {
         }
     }
 
-    private void createFruitSliceEvent(Fruit fruit, double directionX, double directionY) {
+    private void createFruitSliceEvent(
+            Fruit fruit,
+            double directionX,
+            double directionY
+    ) {
         Color color;
-        String name;
 
         if (fruit instanceof NormalFruit normalFruit) {
             color = normalFruit.getColor();
-            name = normalFruit.getName();
 
         } else if (fruit instanceof ToughFruit toughFruit) {
             color = toughFruit.getColor();
-            name = toughFruit.getName();
 
         } else {
             return;
@@ -507,8 +508,7 @@ public class GameSession {
                         fruit.getRadius(),
                         color,
                         directionX,
-                        directionY,
-                        name
+                        directionY
                 )
         );
     }

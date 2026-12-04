@@ -1,3 +1,4 @@
+
 package com.nadhirfarhansuseno.kajitsuokirumono;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.core.engine.GameEngine;
@@ -24,14 +25,8 @@ public class Main {
 
         gameFrame.setContentPane(gamePanel);
         gameFrame.pack();
-
-        // Menggantikan setLocationRelativeTo(null): ukuran disesuaikan dengan
-        // area kerja layar dan window diletakkan di tengahnya (di atas taskbar).
-        gameFrame.fitToScreen();
-
+        gameFrame.setLocationRelativeTo(null);
         gameFrame.setVisible(true);
-
-        gamePanel.requestFocusInWindow();
 
         GameEngine gameEngine = new GameEngine(gamePanel, screenManager);
         gameEngine.start();

@@ -1,3 +1,4 @@
+
 package com.nadhirfarhansuseno.kajitsuokirumono.core.systems;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.Bomb;
@@ -47,7 +48,7 @@ public class SpawnSystem {
         double x = random.nextInt(screenWidth - radius * 2) + radius;
         double y = screenHeight + radius;
 
-        double velocityX = (random.nextDouble() * 800 - 200)
+        double velocityX = (random.nextDouble() * 400 - 200)
                 * speedMultiplier;
         double velocityY = -(random.nextDouble() * 200 + 700)
                 * speedMultiplier;

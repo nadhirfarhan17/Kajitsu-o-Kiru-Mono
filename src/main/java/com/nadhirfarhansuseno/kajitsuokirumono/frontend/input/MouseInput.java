@@ -1,14 +1,13 @@
+
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.input;
 
 import java.awt.Point;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-public class MouseInput {
-
-    private static final int MAX_HOVER_POINTS = 50;
-
-       private static final int MAX_MOVEMENT_POINTS = 200;
+public class MouseInput extends MouseAdapter {
 
     private int mouseX;
     private int mouseY;
@@ -22,47 +21,75 @@ public class MouseInput {
     private final List<Point> hoverMovementPoints =
             new ArrayList<>();
 
-    public synchronized void press(int x, int y) {
+    private static final int MAX_HOVER_POINTS = 50;
+
+    @Override
+    public synchronized void mouseMoved(MouseEvent e) {
+        updateMousePosition(e);
+
+        if (!mousePressed) {
+            addHoverPoint(e.getX(), e.getY());
+        }
+    }
+
+    @Override
+    public synchronized void mouseDragged(MouseEvent e) {
+        updateMousePosition(e);
+
+        if (mousePressed) {
+            movementPoints.add(
+                    new Point(e.getX(), e.getY())
+            );
+        }
+    }
+
+    @Override
+    public synchronized void mousePressed(MouseEvent e) {
+        updateMousePosition(e);
+
+        if (e.getButton() == MouseEvent.BUTTON1) {
+            mousePressed = true;
+            mouseClicked = true;
+
+            hoverMovementPoints.clear();
+
+            // Initial slicing position.
+            movementPoints.add(
+                    new Point(mouseX, mouseY)
+            );
+        }
+    }
+
+    @Override
+    public synchronized void mouseReleased(MouseEvent e) {
+        updateMousePosition(e);
+
+        if (e.getButton() == MouseEvent.BUTTON1) {
+            mousePressed = false;
+        }
+    }
+
+    public synchronized void setMousePosition(int x, int y) {
+        boolean positionChanged =
+                mouseX != x || mouseY != y;
+
         mouseX = x;
         mouseY = y;
 
-        mousePressed = true;
-        mouseClicked = true;
-
-        hoverMovementPoints.clear();
-
-        // Titik awal tebasan.
-        addMovementPoint(x, y);
-    }
-
-    public synchronized void move(int x, int y) {
-        if (mouseX == x && mouseY == y) {
+        if (!positionChanged) {
             return;
         }
 
-        mouseX = x;
-        mouseY = y;
-
         if (mousePressed) {
-            addMovementPoint(x, y);
+            movementPoints.add(new Point(x, y));
         } else {
             addHoverPoint(x, y);
         }
     }
 
-    public synchronized void release(int x, int y) {
-        mouseX = x;
-        mouseY = y;
-
-        mousePressed = false;
-    }
-
-    private void addMovementPoint(int x, int y) {
-        movementPoints.add(new Point(x, y));
-
-        while (movementPoints.size() > MAX_MOVEMENT_POINTS) {
-            movementPoints.remove(0);
-        }
+    private void updateMousePosition(MouseEvent e) {
+        mouseX = e.getX();
+        mouseY = e.getY();
     }
 
     private void addHoverPoint(int x, int y) {

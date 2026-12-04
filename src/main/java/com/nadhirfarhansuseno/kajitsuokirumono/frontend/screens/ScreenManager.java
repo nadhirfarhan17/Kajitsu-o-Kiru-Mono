@@ -5,8 +5,6 @@ import com.nadhirfarhansuseno.kajitsuokirumono.core.managers.InventoryManager;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.input.KeyboardInput;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.input.MouseInput;
 import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.PlayerStats;
-import com.nadhirfarhansuseno.kajitsuokirumono.frontend.assets.AssetManager;
-
 
 import java.awt.Graphics2D;
 
@@ -20,18 +18,11 @@ public class ScreenManager {
     private final PlayerStats playerStats;
     private final CoinManager coinManager;
     private final InventoryManager inventoryManager;
-    private final AssetManager assetManager;
-
 
     public ScreenManager() {
         this.playerStats = new PlayerStats();
         this.coinManager = new CoinManager();
         this.inventoryManager = new InventoryManager();
-        this.assetManager = new AssetManager();
-    }
-
-    public AssetManager getAssetManager() {
-        return assetManager;
     }
 
     public PlayerStats getPlayerStats() {

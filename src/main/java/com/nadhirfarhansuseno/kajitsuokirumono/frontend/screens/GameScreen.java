@@ -1,3 +1,4 @@
+
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.screens;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.core.engine.GameSession;
@@ -9,7 +10,6 @@ import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.ToughFruit;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.effects.BladeTrail;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.effects.ExplosionEffectRenderer;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.effects.FloatingRewardRenderer;
-import com.nadhirfarhansuseno.kajitsuokirumono.frontend.effects.FruitRenderer;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.effects.FruitSliceRenderer;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.effects.ParticleSystem;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.effects.PotionEffectRenderer;
@@ -26,9 +26,6 @@ import java.awt.Point;
 import java.awt.RenderingHints;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.Random;
-import java.util.concurrent.ConcurrentHashMap;
 
 public class GameScreen implements Screen {
 
@@ -48,11 +45,6 @@ public class GameScreen implements Screen {
     private final FruitSliceRenderer fruitSliceRenderer;
 
     private final BladeTrail bladeTrail;
-
-    private final FruitRenderer fruitRenderer;
-    private final Map<Fruit, Double> fruitRotations = new ConcurrentHashMap<>();
-    private final Map<Fruit, Double> fruitSpins = new ConcurrentHashMap<>();
-    private final Random random = new Random();
 
     private boolean gameOverTransitioned;
     private boolean wasMousePressed;
@@ -82,9 +74,7 @@ public class GameScreen implements Screen {
         this.potionEffectRenderer = new PotionEffectRenderer();
         this.floatingRewardRenderer = new FloatingRewardRenderer();
         this.explosionEffectRenderer = new ExplosionEffectRenderer();
-        this.fruitRenderer = new FruitRenderer(screenManager.getAssetManager());
-        this.fruitRenderer.preloadAll();
-        this.fruitSliceRenderer = new FruitSliceRenderer(fruitRenderer);
+        this.fruitSliceRenderer = new FruitSliceRenderer();
 
         this.bladeTrail = new BladeTrail();
 
@@ -99,7 +89,6 @@ public class GameScreen implements Screen {
         }
 
         gameSession.update(deltaTime);
-        updateFruitRotations(deltaTime);
 
         potionInputHandler.update();
 
@@ -116,6 +105,7 @@ public class GameScreen implements Screen {
                 mousePressed
         );
 
+        // Consume fruit slice events.
         collectFruitSliceEvents();
 
         updateBladeTrail(
@@ -137,20 +127,6 @@ public class GameScreen implements Screen {
         checkGameOverTransition();
     }
 
-    private void updateFruitRotations(double deltaTime) {
-        List<Fruit> fruits = gameSession.getFruits();
-
-        for (Fruit fruit : fruits) {
-            double spin = fruitSpins.computeIfAbsent(
-                    fruit, f -> (random.nextDouble() * 2 - 1) * 3.0);
-
-            fruitRotations.merge(fruit, spin * deltaTime, Double::sum);
-        }
-
-        fruitRotations.keySet().removeIf(f -> !fruits.contains(f));
-        fruitSpins.keySet().removeIf(f -> !fruits.contains(f));
-    }
-
     private void collectFruitSliceEvents() {
         List<FruitSliceEvent> events =
                 gameSession.consumeFruitSliceEvents();
@@ -169,8 +145,11 @@ public class GameScreen implements Screen {
         bladeTrail.update(deltaTime);
 
         if (mousePressed) {
+
+            // Remove hover effect when slicing starts.
             bladeTrail.clearHover();
 
+            // Start a fresh slicing trail.
             if (!wasMousePressed) {
                 bladeTrail.clear();
                 wasMousePressed = true;
@@ -184,9 +163,12 @@ public class GameScreen implements Screen {
                     );
                 }
             }
+
         } else {
+
             wasMousePressed = false;
 
+            // Add points for the normal hover trail.
             for (Point point : hoverMovementPoints) {
                 if (point != null) {
                     bladeTrail.addHoverPoint(
@@ -245,6 +227,7 @@ public class GameScreen implements Screen {
                         normalFruit.getColor(),
                         15
                 );
+
             } else if (fruit instanceof ToughFruit) {
                 particleSystem.createEffect(
                         fruit.getX(),
@@ -252,6 +235,7 @@ public class GameScreen implements Screen {
                         new Color(120, 100, 80),
                         20
                 );
+
             } else if (fruit instanceof PotionItem potionItem) {
                 particleSystem.createEffect(
                         fruit.getX(),
@@ -259,6 +243,7 @@ public class GameScreen implements Screen {
                         potionItem.getColor(),
                         20
                 );
+
             } else if (fruit instanceof Bomb bomb) {
                 Color bombColor = bomb.isInstantGameOver()
                         ? Color.RED
@@ -304,11 +289,19 @@ public class GameScreen implements Screen {
         graphics.fillRect(0, 0, 1280, 720);
 
         renderFruits(graphics);
+
+        // Render split fruit animation.
         fruitSliceRenderer.render(graphics);
+
+        // Subtle cursor hover trail.
         bladeTrail.renderHover(graphics);
+
+        // Brighter slicing trail.
         bladeTrail.render(graphics);
+
         particleSystem.render(graphics);
         explosionEffectRenderer.render(graphics);
+
         gameHUD.render(graphics);
 
         potionEffectRenderer.render(
@@ -331,25 +324,25 @@ public class GameScreen implements Screen {
 
             if (fruit instanceof NormalFruit normalFruit) {
                 drawNormalFruit(g2d, normalFruit);
+
             } else if (fruit instanceof ToughFruit toughFruit) {
                 drawToughFruit(g2d, toughFruit);
+
             } else if (fruit instanceof PotionItem potionItem) {
                 drawPotion(g2d, potionItem);
+
             } else if (fruit instanceof Bomb bomb) {
                 drawBomb(g2d, bomb);
             }
         }
     }
 
-    private void drawNormalFruit(Graphics2D g2d, NormalFruit fruit) {
-        double rotation = fruitRotations.getOrDefault(fruit, 0.0);
-
-        if (fruitRenderer.draw(g2d, fruit.getName(), fruit.getX(), fruit.getY(),
-                fruit.getRadius(), rotation)) {
-            return;
-        }
-
+    private void drawNormalFruit(
+            Graphics2D g2d,
+            NormalFruit fruit
+    ) {
         int radius = fruit.getRadius();
+
         int x = (int) fruit.getX() - radius;
         int y = (int) fruit.getY() - radius;
 
@@ -368,15 +361,12 @@ public class GameScreen implements Screen {
         g2d.drawOval(x, y, radius * 2, radius * 2);
     }
 
-    private void drawToughFruit(Graphics2D g2d, ToughFruit fruit) {
-        double rotation = fruitRotations.getOrDefault(fruit, 0.0);
-
-        if (fruitRenderer.draw(g2d, fruit.getName(), fruit.getX(), fruit.getY(),
-                fruit.getRadius(), rotation)) {
-            return;
-        }
-
+    private void drawToughFruit(
+            Graphics2D g2d,
+            ToughFruit fruit
+    ) {
         int radius = fruit.getRadius();
+
         int x = (int) fruit.getX() - radius;
         int y = (int) fruit.getY() - radius;
 
@@ -429,6 +419,7 @@ public class GameScreen implements Screen {
 
         Color potionColor = potion.getColor();
 
+        // Bottle neck
         g2d.setColor(new Color(210, 220, 230));
         g2d.fillRoundRect(
                 centerX - 7,
@@ -439,6 +430,7 @@ public class GameScreen implements Screen {
                 4
         );
 
+        // Bottle cap
         g2d.setColor(new Color(70, 75, 90));
         g2d.fillRoundRect(
                 centerX - 9,
@@ -449,6 +441,7 @@ public class GameScreen implements Screen {
                 3
         );
 
+        // Bottle body
         g2d.setColor(new Color(220, 230, 245));
         g2d.fillRoundRect(
                 bottleX,
@@ -459,6 +452,7 @@ public class GameScreen implements Screen {
                 12
         );
 
+        // Potion liquid
         g2d.setColor(potionColor);
         g2d.fillRoundRect(
                 bottleX + 4,
@@ -469,6 +463,7 @@ public class GameScreen implements Screen {
                 8
         );
 
+        // Bottle outline
         g2d.setColor(Color.WHITE);
         g2d.drawRoundRect(
                 bottleX,
@@ -479,6 +474,7 @@ public class GameScreen implements Screen {
                 12
         );
 
+        // Shine
         g2d.setColor(new Color(255, 255, 255, 180));
         g2d.fillRoundRect(
                 bottleX + 6,
@@ -489,6 +485,7 @@ public class GameScreen implements Screen {
                 4
         );
 
+        // Potion symbol
         g2d.setColor(Color.WHITE);
         g2d.drawString(
                 "P",
@@ -534,6 +531,7 @@ public class GameScreen implements Screen {
                 radius * 2
         );
 
+        // Fuse
         g2d.setColor(new Color(180, 150, 100));
         g2d.drawLine(
                 (int) bomb.getX(),

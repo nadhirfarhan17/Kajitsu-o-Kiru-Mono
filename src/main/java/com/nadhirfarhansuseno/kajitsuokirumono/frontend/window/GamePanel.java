@@ -1,3 +1,4 @@
+
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.window;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.input.KeyboardInput;
@@ -12,8 +13,9 @@ import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.event.MouseListener;
+import java.awt.event.MouseMotionListener;
 
 public class GamePanel extends JPanel {
 
@@ -65,61 +67,70 @@ public class GamePanel extends JPanel {
         return coordinateScaler.toVirtualY(y);
     }
 
-    private void registerMouseEvents() {
+    private void updateMousePosition(MouseEvent e) {
+        updateCoordinates();
 
-        MouseAdapter adapter = new MouseAdapter() {
+        mouseInput.setMousePosition(
+                toVirtualX(e.getX()),
+                toVirtualY(e.getY())
+        );
+    }
+
+    private void registerMouseEvents() {
+        addMouseListener(new MouseListener() {
 
             @Override
-            public void mousePressed(MouseEvent e) {
-                if (e.getButton() != MouseEvent.BUTTON1) {
-                    return;
-                }
+            public void mouseClicked(MouseEvent e) {
+                updateMousePosition(e);
 
-                updateCoordinates();
-
-                mouseInput.press(
+                screenManager.onMouseClicked(
                         toVirtualX(e.getX()),
                         toVirtualY(e.getY())
                 );
             }
 
             @Override
-            public void mouseReleased(MouseEvent e) {
-                updateCoordinates();
-
-                int virtualX = toVirtualX(e.getX());
-                int virtualY = toVirtualY(e.getY());
-
-                if (e.getButton() == MouseEvent.BUTTON1) {
-                    mouseInput.release(virtualX, virtualY);
-
-                    screenManager.onMouseClicked(virtualX, virtualY);
-                }
+            public void mousePressed(MouseEvent e) {
+                mouseInput.mousePressed(e);
+                updateMousePosition(e);
             }
 
             @Override
+            public void mouseReleased(MouseEvent e) {
+                mouseInput.mouseReleased(e);
+                updateMousePosition(e);
+            }
+
+            @Override
+            public void mouseEntered(MouseEvent e) {
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+            }
+        });
+
+        addMouseMotionListener(new MouseMotionListener() {
+
+            @Override
             public void mouseMoved(MouseEvent e) {
-                handleMove(e);
+                mouseInput.mouseMoved(e);
+                updateMousePosition(e);
+
+                screenManager.onMouseMoved(
+                        toVirtualX(e.getX()),
+                        toVirtualY(e.getY())
+                );
+
+                repaint();
             }
 
             @Override
             public void mouseDragged(MouseEvent e) {
-                handleMove(e);
+                mouseInput.mouseDragged(e);
+                updateMousePosition(e);
             }
-
-            private void handleMove(MouseEvent e) {
-                updateCoordinates();
-
-                int virtualX = toVirtualX(e.getX());
-                int virtualY = toVirtualY(e.getY());
-
-                mouseInput.move(virtualX, virtualY);
-                screenManager.onMouseMoved(virtualX, virtualY);
-            }
-        };
-
-        addMouseListener(adapter);
-        addMouseMotionListener(adapter);
+        });
     }
 
     private void registerKeyboardEvents() {
@@ -140,20 +151,6 @@ public class GamePanel extends JPanel {
         g2d.setRenderingHint(
                 RenderingHints.KEY_ANTIALIASING,
                 RenderingHints.VALUE_ANTIALIAS_ON
-        );
-
-
-        g2d.setRenderingHint(
-                RenderingHints.KEY_TEXT_ANTIALIASING,
-                RenderingHints.VALUE_TEXT_ANTIALIAS_ON
-        );
-        g2d.setRenderingHint(
-                RenderingHints.KEY_INTERPOLATION,
-                RenderingHints.VALUE_INTERPOLATION_BILINEAR
-        );
-        g2d.setRenderingHint(
-                RenderingHints.KEY_RENDERING,
-                RenderingHints.VALUE_RENDER_QUALITY
         );
 
         coordinateScaler.apply(g2d);
