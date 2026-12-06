@@ -1,4 +1,3 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.effects;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.core.systems.PotionSystem;
@@ -108,7 +107,7 @@ public class PotionEffectRenderer {
             int height,
             double pulse
     ) {
-        Color goldenYellow = new Color(255, 190, 45);
+        Color goldenYellow = new Color(255, 151, 83);
 
         drawEdgeGlow(
                 g2d,
@@ -126,7 +125,7 @@ public class PotionEffectRenderer {
             int height,
             double pulse
     ) {
-        Color brightGreen = new Color(60, 255, 110);
+        Color brightGreen = new Color(248, 202, 82);
 
         drawEdgeGlow(
                 g2d,
@@ -152,7 +151,6 @@ public class PotionEffectRenderer {
         Color strongColor = withAlpha(color, strongAlpha);
         Color transparentColor = withAlpha(color, 0);
 
-        // Top edge
         g2d.setPaint(new GradientPaint(
                 0,
                 0,
@@ -169,7 +167,6 @@ public class PotionEffectRenderer {
                 thickness
         );
 
-        // Bottom edge
         g2d.setPaint(new GradientPaint(
                 0,
                 height - thickness,
@@ -186,7 +183,6 @@ public class PotionEffectRenderer {
                 thickness
         );
 
-        // Left edge
         g2d.setPaint(new GradientPaint(
                 0,
                 0,
@@ -203,7 +199,6 @@ public class PotionEffectRenderer {
                 height
         );
 
-        // Right edge
         g2d.setPaint(new GradientPaint(
                 width - thickness,
                 0,
@@ -220,7 +215,6 @@ public class PotionEffectRenderer {
                 height
         );
 
-        // Soft inner glow
         g2d.setColor(withAlpha(color, alpha));
 
         g2d.setStroke(new BasicStroke(2.0f));
@@ -249,16 +243,12 @@ public class PotionEffectRenderer {
 
         int size = 55;
 
-        // Top-left crystal
         drawCrystal(g2d, 0, 0, size);
 
-        // Top-right crystal
         drawCrystal(g2d, width, 0, size);
 
-        // Bottom-left crystal
         drawCrystal(g2d, 0, height, size);
 
-        // Bottom-right crystal
         drawCrystal(g2d, width, height, size);
     }
 

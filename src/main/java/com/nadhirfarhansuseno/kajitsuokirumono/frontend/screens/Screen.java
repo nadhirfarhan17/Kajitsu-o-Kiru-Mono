@@ -1,4 +1,3 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.screens;
 
 import java.awt.Graphics2D;
@@ -21,6 +20,18 @@ public interface Screen {
     default void onMouseClicked(int mouseX, int mouseY) {
     }
 
+    default void onMousePressed(int mouseX, int mouseY) {
+    }
+
+    default void onMouseDragged(int mouseX, int mouseY) {
+    }
+
+    default void onMouseReleased(int mouseX, int mouseY) {
+    }
+
     default void onEscapePressed() {
+    }
+
+    default void onFocusLost() {
     }
 }

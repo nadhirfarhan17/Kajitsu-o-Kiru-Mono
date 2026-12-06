@@ -1,13 +1,12 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.core.engine;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.screens.ScreenManager;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.window.GamePanel;
 import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.GameConfig;
 
-import javax.swing.SwingUtilities;
-
 public class GameEngine implements Runnable {
+
+    private static final int MAX_CATCH_UP_FRAMES = 5;
 
     private final GamePanel gamePanel;
     private final ScreenManager screenManager;
@@ -52,6 +51,8 @@ public class GameEngine implements Runnable {
             previousTime = currentTime;
             accumulator += elapsedTime;
 
+            accumulator = Math.min(accumulator, MAX_CATCH_UP_FRAMES * frameTime);
+
             while (accumulator >= frameTime) {
                 update(frameTime / 1_000_000_000.0);
                 accumulator -= frameTime;
@@ -87,10 +88,7 @@ public class GameEngine implements Runnable {
     }
 
     private void render() {
-        SwingUtilities.invokeLater(gamePanel::repaint);
-    }
 
-    public boolean isRunning() {
-        return running;
+        gamePanel.repaint();
     }
 }

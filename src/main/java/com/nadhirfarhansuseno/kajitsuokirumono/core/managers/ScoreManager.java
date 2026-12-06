@@ -1,4 +1,3 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.core.managers;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.core.systems.PotionSystem;

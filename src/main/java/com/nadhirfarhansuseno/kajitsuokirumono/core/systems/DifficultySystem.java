@@ -1,4 +1,3 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.core.systems;
 
 public class DifficultySystem {
@@ -12,7 +11,6 @@ public class DifficultySystem {
     }
 
     private double elapsedTime;
-    private double difficultyMultiplier;
 
     public DifficultySystem() {
         reset();
@@ -20,11 +18,6 @@ public class DifficultySystem {
 
     public void update(double deltaTime) {
         elapsedTime += deltaTime;
-
-        difficultyMultiplier = Math.min(
-                1.0 + (elapsedTime / 30.0) * 0.1,
-                2.5
-        );
     }
 
     public DifficultyLevel getDifficultyLevel() {
@@ -126,16 +119,11 @@ public class DifficultySystem {
         }
     }
 
-    public double getDifficultyMultiplier() {
-        return difficultyMultiplier;
-    }
-
     public double getElapsedTime() {
         return elapsedTime;
     }
 
     public void reset() {
         elapsedTime = 0;
-        difficultyMultiplier = 1.0;
     }
 }

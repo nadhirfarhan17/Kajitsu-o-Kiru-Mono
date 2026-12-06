@@ -1,4 +1,3 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.core.entities;
 
 import java.awt.Color;
@@ -8,6 +7,7 @@ public class ToughFruit extends Fruit {
     private final String name;
     private final Color color;
 
+    private final int maxDurability;
     private int durability;
 
     public ToughFruit(
@@ -24,7 +24,8 @@ public class ToughFruit extends Fruit {
 
         this.name = name;
         this.color = color;
-        this.durability = durability;
+        this.maxDurability = Math.max(1, durability);
+        this.durability = this.maxDurability;
     }
 
     public void takeDamage() {
@@ -49,5 +50,9 @@ public class ToughFruit extends Fruit {
 
     public int getDurability() {
         return durability;
+    }
+
+    public int getMaxDurability() {
+        return maxDurability;
     }
 }

@@ -1,4 +1,3 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.core.systems;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.Blade;

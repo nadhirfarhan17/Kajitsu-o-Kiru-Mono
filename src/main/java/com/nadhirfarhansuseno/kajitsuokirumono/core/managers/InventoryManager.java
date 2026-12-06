@@ -1,4 +1,3 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.core.managers;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.shared.enums.PotionType;
@@ -48,6 +47,14 @@ public class InventoryManager {
 
         inventory.put(type, currentAmount - 1);
         return true;
+    }
+
+    public void setPotionCount(PotionType type, int amount) {
+        if (type == null) {
+            return;
+        }
+
+        inventory.put(type, Math.max(0, Math.min(MAX_POTION_CAPACITY, amount)));
     }
 
     public int getPotionCount(PotionType type) {

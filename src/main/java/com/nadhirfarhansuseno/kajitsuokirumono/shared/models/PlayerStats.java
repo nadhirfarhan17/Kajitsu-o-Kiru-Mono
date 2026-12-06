@@ -1,4 +1,3 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.shared.models;
 
 public class PlayerStats {
@@ -55,6 +54,11 @@ public class PlayerStats {
 
     public int getSpeed() {
         return speed;
+    }
+
+    public void restore(int durability, int speed) {
+        this.durability = Math.max(MIN_LEVEL, Math.min(MAX_LEVEL, durability));
+        this.speed = Math.max(MIN_LEVEL, Math.min(MAX_LEVEL, speed));
     }
 
     public void reset() {

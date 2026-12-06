@@ -1,4 +1,3 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.effects;
 
 import java.awt.BasicStroke;
@@ -177,7 +176,6 @@ public class ParticleSystem {
             int drawX = (int) (x - particleSize / 2.0);
             int drawY = (int) (y - particleSize / 2.0);
 
-            // Soft outer glow.
             g2d.setColor(
                     new Color(
                             color.getRed(),
@@ -194,7 +192,6 @@ public class ParticleSystem {
                     particleSize + 6
             );
 
-            // Main particle.
             g2d.setColor(
                     new Color(
                             color.getRed(),
@@ -211,7 +208,6 @@ public class ParticleSystem {
                     particleSize
             );
 
-            // Small highlight.
             g2d.setColor(
                     new Color(
                             255,

@@ -1,9 +1,11 @@
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.screens;
 
+import com.nadhirfarhansuseno.kajitsuokirumono.backend.GameBackend;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.managers.CoinManager;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.managers.InventoryManager;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.input.KeyboardInput;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.input.MouseInput;
+import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.GameResult;
 import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.PlayerStats;
 
 import java.awt.Graphics2D;
@@ -15,26 +17,38 @@ public class ScreenManager {
     private KeyboardInput keyboardInput;
     private MouseInput mouseInput;
 
-    private final PlayerStats playerStats;
-    private final CoinManager coinManager;
-    private final InventoryManager inventoryManager;
+    private final GameBackend backend;
 
     public ScreenManager() {
-        this.playerStats = new PlayerStats();
-        this.coinManager = new CoinManager();
-        this.inventoryManager = new InventoryManager();
+        this(GameBackend.createDefault());
+    }
+
+    public ScreenManager(GameBackend backend) {
+        this.backend = backend;
+    }
+
+    public GameBackend getBackend() {
+        return backend;
+    }
+
+    public int getHighScore() {
+        return backend.scores().getHighScore();
+    }
+
+    public boolean submitGameResult(GameResult result) {
+        return backend.finishGame(result);
     }
 
     public PlayerStats getPlayerStats() {
-        return playerStats;
+        return backend.getPlayerStats();
     }
 
     public CoinManager getCoinManager() {
-        return coinManager;
+        return backend.getCoinManager();
     }
 
     public InventoryManager getInventoryManager() {
-        return inventoryManager;
+        return backend.getInventoryManager();
     }
 
     public void setKeyboardInput(KeyboardInput keyboardInput) {
@@ -53,9 +67,13 @@ public class ScreenManager {
         return mouseInput;
     }
 
-    public void setScreen(Screen newScreen) {
+    public synchronized void setScreen(Screen newScreen) {
         if (currentScreen != null) {
             currentScreen.onExit();
+        }
+
+        if (mouseInput != null) {
+            mouseInput.clearBuffers();
         }
 
         currentScreen = newScreen;
@@ -65,37 +83,65 @@ public class ScreenManager {
         }
     }
 
-    public void update(double deltaTime) {
+    public synchronized Screen getCurrentScreen() {
+        return currentScreen;
+    }
+
+    public synchronized void update(double deltaTime) {
         if (currentScreen != null) {
             currentScreen.update(deltaTime);
         }
     }
 
-    public void render(Graphics2D g2d) {
+    public synchronized void render(Graphics2D g2d) {
         if (currentScreen != null) {
             currentScreen.render(g2d);
         }
     }
 
-    public void onMouseMoved(int mouseX, int mouseY) {
+    public synchronized void onMouseMoved(int mouseX, int mouseY) {
         if (currentScreen != null) {
             currentScreen.onMouseMoved(mouseX, mouseY);
         }
     }
 
-    public void onMouseClicked(int mouseX, int mouseY) {
+    public synchronized void onMouseClicked(int mouseX, int mouseY) {
         if (currentScreen != null) {
             currentScreen.onMouseClicked(mouseX, mouseY);
         }
     }
 
-    public void onEscapePressed() {
+    public synchronized void onMousePressed(int mouseX, int mouseY) {
         if (currentScreen != null) {
-            currentScreen.onEscapePressed();
+            currentScreen.onMousePressed(mouseX, mouseY);
         }
     }
 
-    public Screen getCurrentScreen() {
-        return currentScreen;
+    public synchronized void onMouseDragged(int mouseX, int mouseY) {
+        if (currentScreen != null) {
+            currentScreen.onMouseDragged(mouseX, mouseY);
+        }
+    }
+
+    public synchronized void onMouseReleased(int mouseX, int mouseY) {
+        if (currentScreen != null) {
+            currentScreen.onMouseReleased(mouseX, mouseY);
+        }
+    }
+
+    public synchronized void onFocusLost() {
+        if (currentScreen != null) {
+            currentScreen.onFocusLost();
+        }
+    }
+
+    public synchronized void saveOnExit() {
+        backend.save();
+    }
+
+    public synchronized void onEscapePressed() {
+        if (currentScreen != null) {
+            currentScreen.onEscapePressed();
+        }
     }
 }

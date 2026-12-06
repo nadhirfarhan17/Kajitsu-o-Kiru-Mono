@@ -1,4 +1,3 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.effects;
 
 import java.awt.AlphaComposite;

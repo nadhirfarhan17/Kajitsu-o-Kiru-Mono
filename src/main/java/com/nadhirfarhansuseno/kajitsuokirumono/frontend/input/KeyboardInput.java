@@ -1,4 +1,3 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.input;
 
 import java.awt.event.KeyAdapter;
@@ -6,11 +5,11 @@ import java.awt.event.KeyEvent;
 
 public class KeyboardInput extends KeyAdapter {
 
-    private boolean escapePressed;
+    private volatile boolean escapePressed;
 
-    private boolean freezePressed;
-    private boolean frenzyPressed;
-    private boolean doublePointsPressed;
+    private volatile boolean freezePressed;
+    private volatile boolean frenzyPressed;
+    private volatile boolean doublePointsPressed;
 
     @Override
     public void keyPressed(KeyEvent e) {

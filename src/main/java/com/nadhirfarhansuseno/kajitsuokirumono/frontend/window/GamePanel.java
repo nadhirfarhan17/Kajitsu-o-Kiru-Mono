@@ -1,4 +1,3 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.window;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.input.KeyboardInput;
@@ -13,9 +12,10 @@ import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.event.MouseListener;
-import java.awt.event.MouseMotionListener;
 
 public class GamePanel extends JPanel {
 
@@ -67,68 +67,91 @@ public class GamePanel extends JPanel {
         return coordinateScaler.toVirtualY(y);
     }
 
-    private void updateMousePosition(MouseEvent e) {
-        updateCoordinates();
-
-        mouseInput.setMousePosition(
-                toVirtualX(e.getX()),
-                toVirtualY(e.getY())
-        );
-    }
+    private static final int CLICK_TOLERANCE = 12;
 
     private void registerMouseEvents() {
-        addMouseListener(new MouseListener() {
+        MouseAdapter adapter = new MouseAdapter() {
 
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                updateMousePosition(e);
-
-                screenManager.onMouseClicked(
-                        toVirtualX(e.getX()),
-                        toVirtualY(e.getY())
-                );
-            }
+            private int pressX;
+            private int pressY;
+            private boolean pressedOnLeft;
 
             @Override
             public void mousePressed(MouseEvent e) {
-                mouseInput.mousePressed(e);
-                updateMousePosition(e);
+                requestFocusInWindow();
+
+                if (e.getButton() != MouseEvent.BUTTON1) {
+                    return;
+                }
+
+                updateCoordinates();
+                pressX = toVirtualX(e.getX());
+                pressY = toVirtualY(e.getY());
+                pressedOnLeft = true;
+
+                mouseInput.press(pressX, pressY);
+                screenManager.onMousePressed(pressX, pressY);
             }
 
             @Override
             public void mouseReleased(MouseEvent e) {
-                mouseInput.mouseReleased(e);
-                updateMousePosition(e);
-            }
+                if (e.getButton() != MouseEvent.BUTTON1) {
+                    return;
+                }
 
-            @Override
-            public void mouseEntered(MouseEvent e) {
-            }
+                updateCoordinates();
+                int x = toVirtualX(e.getX());
+                int y = toVirtualY(e.getY());
 
-            @Override
-            public void mouseExited(MouseEvent e) {
-            }
-        });
+                mouseInput.release(x, y);
+                screenManager.onMouseReleased(x, y);
 
-        addMouseMotionListener(new MouseMotionListener() {
+                boolean isClick = pressedOnLeft
+                        && Math.abs(x - pressX) <= CLICK_TOLERANCE
+                        && Math.abs(y - pressY) <= CLICK_TOLERANCE;
+
+                pressedOnLeft = false;
+
+                if (isClick) {
+                    screenManager.onMouseClicked(x, y);
+                }
+            }
 
             @Override
             public void mouseMoved(MouseEvent e) {
-                mouseInput.mouseMoved(e);
-                updateMousePosition(e);
-
+                handleMove(e);
                 screenManager.onMouseMoved(
                         toVirtualX(e.getX()),
                         toVirtualY(e.getY())
                 );
-
-                repaint();
             }
 
             @Override
             public void mouseDragged(MouseEvent e) {
-                mouseInput.mouseDragged(e);
-                updateMousePosition(e);
+                handleMove(e);
+                screenManager.onMouseDragged(
+                        toVirtualX(e.getX()),
+                        toVirtualY(e.getY())
+                );
+            }
+
+            private void handleMove(MouseEvent e) {
+                updateCoordinates();
+                mouseInput.move(
+                        toVirtualX(e.getX()),
+                        toVirtualY(e.getY())
+                );
+            }
+        };
+
+        addMouseListener(adapter);
+        addMouseMotionListener(adapter);
+
+        addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusLost(FocusEvent e) {
+                mouseInput.cancelPress();
+                screenManager.onFocusLost();
             }
         });
     }
@@ -148,10 +171,13 @@ public class GamePanel extends JPanel {
         g2d.setColor(Color.BLACK);
         g2d.fillRect(0, 0, getWidth(), getHeight());
 
-        g2d.setRenderingHint(
-                RenderingHints.KEY_ANTIALIASING,
-                RenderingHints.VALUE_ANTIALIAS_ON
-        );
+        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2d.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        g2d.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+        g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g2d.setRenderingHint(RenderingHints.KEY_ALPHA_INTERPOLATION, RenderingHints.VALUE_ALPHA_INTERPOLATION_QUALITY);
+        g2d.setRenderingHint(RenderingHints.KEY_COLOR_RENDERING, RenderingHints.VALUE_COLOR_RENDER_QUALITY);
 
         coordinateScaler.apply(g2d);
 
@@ -168,7 +194,4 @@ public class GamePanel extends JPanel {
         return keyboardInput;
     }
 
-    public CoordinateScaler getCoordinateScaler() {
-        return coordinateScaler;
-    }
 }

@@ -1,4 +1,3 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.core.managers;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.shared.enums.PotionType;

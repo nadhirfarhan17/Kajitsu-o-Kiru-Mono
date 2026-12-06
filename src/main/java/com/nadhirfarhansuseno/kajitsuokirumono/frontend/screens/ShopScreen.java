@@ -1,34 +1,32 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.screens;
 
-import com.nadhirfarhansuseno.kajitsuokirumono.core.managers.ShopManager;
+import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.GameConfig;
+
+import com.nadhirfarhansuseno.kajitsuokirumono.backend.model.PurchaseResult;
+import com.nadhirfarhansuseno.kajitsuokirumono.backend.service.ShopService;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.Button;
+import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.AnimatedBackground;
 import com.nadhirfarhansuseno.kajitsuokirumono.shared.enums.PotionType;
 
 import java.awt.Color;
+import java.awt.BasicStroke;
 import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 
 public class ShopScreen implements Screen {
 
-    private static final Color BACKGROUND_COLOR =
-            new Color(25, 35, 55);
-
     private static final Color BAR_COLOR =
-            new Color(39, 53, 77);
+            new Color(255, 255, 255, 225);
 
     private static final Color BAR_BORDER =
-            new Color(75, 95, 125);
-
-    private static final Color TITLE_COLOR =
-            new Color(255, 190, 75);
+            new Color(255, 255, 255, 245);
 
     private static final Color TEXT_COLOR =
-            Color.WHITE;
+            new Color(45, 72, 91);
 
     private static final Color SECONDARY_COLOR =
-            new Color(185, 198, 215);
+            new Color(92, 117, 135);
 
     private static final Color SUCCESS_COLOR =
             new Color(100, 220, 130);
@@ -37,7 +35,8 @@ public class ShopScreen implements Screen {
             new Color(255, 100, 100);
 
     private final ScreenManager screenManager;
-    private final ShopManager shopManager;
+    private final AnimatedBackground background = new AnimatedBackground();
+    private final ShopService shopService;
 
     private final Button backButton;
 
@@ -54,11 +53,7 @@ public class ShopScreen implements Screen {
     public ShopScreen(ScreenManager screenManager) {
         this.screenManager = screenManager;
 
-        this.shopManager = new ShopManager(
-                screenManager.getCoinManager(),
-                screenManager.getPlayerStats(),
-                screenManager.getInventoryManager()
-        );
+        this.shopService = screenManager.getBackend().shop();
 
         backButton = new Button(
                 40, 35, 140, 45,
@@ -100,44 +95,33 @@ public class ShopScreen implements Screen {
     }
 
     private void buyDurability() {
-        boolean success = shopManager.buyDurabilityUpgrade();
-
-        if (success) {
-            showMessage("Durability upgraded successfully!", true);
-        } else {
-            showMessage(
-                    "Not enough coins or maximum level reached!",
-                    false
-            );
-        }
+        showResult(
+                shopService.buyDurabilityUpgrade(),
+                "Durability upgraded successfully!"
+        );
     }
 
     private void buySpeed() {
-        boolean success = shopManager.buySpeedUpgrade();
-
-        if (success) {
-            showMessage("Speed upgraded successfully!", true);
-        } else {
-            showMessage(
-                    "Not enough coins or maximum level reached!",
-                    false
-            );
-        }
+        showResult(
+                shopService.buySpeedUpgrade(),
+                "Speed upgraded successfully!"
+        );
     }
 
     private void buyPotion(PotionType type) {
-        boolean success = shopManager.buyPotion(type);
+        showResult(
+                shopService.buyPotion(type),
+                type.name() + " potion purchased successfully!"
+        );
+    }
 
-        if (success) {
-            showMessage(
-                    type.name() + " potion purchased successfully!",
-                    true
-            );
-        } else {
-            showMessage(
-                    "Not enough coins or potion inventory is full!",
-                    false
-            );
+    private void showResult(PurchaseResult result, String successMessage) {
+        switch (result) {
+            case SUCCESS -> showMessage(successMessage, true);
+            case INSUFFICIENT_COINS -> showMessage("Not enough coins!", false);
+            case MAX_LEVEL_REACHED -> showMessage("Maximum level reached!", false);
+            case INVENTORY_FULL -> showMessage("Potion inventory is full!", false);
+            case INVALID_ITEM -> showMessage("Purchase failed!", false);
         }
     }
 
@@ -148,6 +132,7 @@ public class ShopScreen implements Screen {
 
     @Override
     public void update(double deltaTime) {
+        background.update(deltaTime);
     }
 
     @Override
@@ -160,7 +145,7 @@ public class ShopScreen implements Screen {
                 RenderingHints.VALUE_ANTIALIAS_ON
         );
 
-        drawBackground(graphics);
+        background.render(graphics);
         drawHeader(graphics);
         drawShopRows(graphics);
         drawPurchaseMessage(graphics);
@@ -177,44 +162,39 @@ public class ShopScreen implements Screen {
         graphics.dispose();
     }
 
-    private void drawBackground(Graphics2D g2d) {
-        g2d.setColor(BACKGROUND_COLOR);
-        g2d.fillRect(0, 0, 1280, 720);
-    }
-
     private void drawHeader(Graphics2D g2d) {
         g2d.setFont(
-                new Font("SansSerif", Font.BOLD, 44)
+                new Font("SansSerif", Font.BOLD, 46)
         );
 
-        g2d.setColor(TITLE_COLOR);
+        g2d.setColor(new Color(255, 255, 255));
 
-        String title = "SHOP";
+        String title = "FRUIT SHOP";
 
         int titleWidth =
                 g2d.getFontMetrics().stringWidth(title);
 
         g2d.drawString(
                 title,
-                (1280 - titleWidth) / 2,
+                (GameConfig.VIRTUAL_WIDTH - titleWidth) / 2,
                 95
         );
 
         g2d.setFont(
-                new Font("SansSerif", Font.PLAIN, 17)
+                new Font("SansSerif", Font.BOLD, 16)
         );
 
-        g2d.setColor(SECONDARY_COLOR);
+        g2d.setColor(new Color(40, 91, 117));
 
         String subtitle =
-                "Upgrade your abilities and purchase potions";
+                "Power up your slicer and stock up on potions!";
 
         int subtitleWidth =
                 g2d.getFontMetrics().stringWidth(subtitle);
 
         g2d.drawString(
                 subtitle,
-                (1280 - subtitleWidth) / 2,
+                (GameConfig.VIRTUAL_WIDTH - subtitleWidth) / 2,
                 128
         );
 
@@ -222,9 +202,9 @@ public class ShopScreen implements Screen {
                 new Font("SansSerif", Font.BOLD, 22)
         );
 
-        g2d.setColor(TITLE_COLOR);
+        g2d.setColor(new Color(255, 246, 190));
 
-        String coins = "Total Coins: "
+        String coins = "TOTAL COINS: "
                 + screenManager.getCoinManager().getTotalCoins();
 
         int coinsWidth =
@@ -232,7 +212,7 @@ public class ShopScreen implements Screen {
 
         g2d.drawString(
                 coins,
-                (1280 - coinsWidth) / 2,
+                (GameConfig.VIRTUAL_WIDTH - coinsWidth) / 2,
                 185
         );
     }
@@ -243,14 +223,14 @@ public class ShopScreen implements Screen {
                 "Level: "
                         + screenManager.getPlayerStats().getDurability()
                         + "/10",
-                "Price: " + shopManager.getDurabilityUpgradePrice());
+                "Price: " + shopService.getDurabilityUpgradePrice());
 
         drawRow(g2d, 322, "SPEED",
                 "Improves blade movement",
                 "Level: "
                         + screenManager.getPlayerStats().getSpeed()
                         + "/10",
-                "Price: " + shopManager.getSpeedUpgradePrice());
+                "Price: " + shopService.getSpeedUpgradePrice());
 
         drawRow(g2d, 404, "FREEZE POTION",
                 "Freezes gameplay for 5 seconds",
@@ -259,7 +239,7 @@ public class ShopScreen implements Screen {
                         .getPotionCount(PotionType.FREEZE)
                         + "/5",
                 "Price: "
-                        + shopManager.getPotionPrice(PotionType.FREEZE));
+                        + shopService.getPotionPrice(PotionType.FREEZE));
 
         drawRow(g2d, 486, "FRENZY POTION",
                 "Activates frenzy for 10 seconds",
@@ -268,7 +248,7 @@ public class ShopScreen implements Screen {
                         .getPotionCount(PotionType.FRENZY)
                         + "/5",
                 "Price: "
-                        + shopManager.getPotionPrice(PotionType.FRENZY));
+                        + shopService.getPotionPrice(PotionType.FRENZY));
 
         drawRow(g2d, 568, "DOUBLE POINTS POTION",
                 "Doubles score for 15 seconds",
@@ -277,7 +257,7 @@ public class ShopScreen implements Screen {
                         .getPotionCount(PotionType.DOUBLE_POINTS)
                         + "/5",
                 "Price: "
-                        + shopManager.getPotionPrice(PotionType.DOUBLE_POINTS));
+                        + shopService.getPotionPrice(PotionType.DOUBLE_POINTS));
     }
 
     private void drawRow(
@@ -293,16 +273,20 @@ public class ShopScreen implements Screen {
         int height = 68;
 
         g2d.setColor(BAR_COLOR);
-        g2d.fillRoundRect(x, y, width, height, 14, 14);
+        g2d.fillRoundRect(x, y, width, height, 22, 22);
 
         g2d.setColor(BAR_BORDER);
-        g2d.drawRoundRect(x, y, width, height, 14, 14);
+        g2d.setStroke(new BasicStroke(2f));
+        g2d.drawRoundRect(x, y, width, height, 22, 22);
+
+        g2d.setColor(new Color(255, 190, 75));
+        g2d.fillRoundRect(x + 9, y + 9, 7, height - 18, 8, 8);
 
         g2d.setFont(
                 new Font("SansSerif", Font.BOLD, 18)
         );
 
-        g2d.setColor(TITLE_COLOR);
+        g2d.setColor(new Color(48, 111, 139));
         g2d.drawString(title, 235, y + 27);
 
         g2d.setFont(
@@ -342,7 +326,7 @@ public class ShopScreen implements Screen {
 
         g2d.drawString(
                 purchaseMessage,
-                (1280 - textWidth) / 2,
+                (GameConfig.VIRTUAL_WIDTH - textWidth) / 2,
                 680
         );
     }

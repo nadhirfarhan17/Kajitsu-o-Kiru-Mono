@@ -1,140 +1,103 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.input;
 
 import java.awt.Point;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-public class MouseInput extends MouseAdapter {
+public class MouseInput {
+
+    private static final int MAX_HOVER_POINTS = 50;
+    private static final int MAX_STROKE_POINTS = 1024;
 
     private int mouseX;
     private int mouseY;
 
     private boolean mousePressed;
-    private boolean mouseClicked;
+    private boolean newStroke;
 
-    private final List<Point> movementPoints =
-            new ArrayList<>();
+    private final List<Point> strokePoints = new ArrayList<>();
+    private final List<Point> hoverPoints = new ArrayList<>();
 
-    private final List<Point> hoverMovementPoints =
-            new ArrayList<>();
+    public synchronized void press(int x, int y) {
+        mouseX = x;
+        mouseY = y;
 
-    private static final int MAX_HOVER_POINTS = 50;
+        mousePressed = true;
+        newStroke = true;
 
-    @Override
-    public synchronized void mouseMoved(MouseEvent e) {
-        updateMousePosition(e);
-
-        if (!mousePressed) {
-            addHoverPoint(e.getX(), e.getY());
-        }
+        hoverPoints.clear();
+        addStrokePoint(x, y);
     }
 
-    @Override
-    public synchronized void mouseDragged(MouseEvent e) {
-        updateMousePosition(e);
+    public synchronized void release(int x, int y) {
+        mouseX = x;
+        mouseY = y;
 
         if (mousePressed) {
-            movementPoints.add(
-                    new Point(e.getX(), e.getY())
-            );
+            addStrokePoint(x, y);
         }
+
+        mousePressed = false;
     }
 
-    @Override
-    public synchronized void mousePressed(MouseEvent e) {
-        updateMousePosition(e);
-
-        if (e.getButton() == MouseEvent.BUTTON1) {
-            mousePressed = true;
-            mouseClicked = true;
-
-            hoverMovementPoints.clear();
-
-            // Initial slicing position.
-            movementPoints.add(
-                    new Point(mouseX, mouseY)
-            );
-        }
-    }
-
-    @Override
-    public synchronized void mouseReleased(MouseEvent e) {
-        updateMousePosition(e);
-
-        if (e.getButton() == MouseEvent.BUTTON1) {
-            mousePressed = false;
-        }
-    }
-
-    public synchronized void setMousePosition(int x, int y) {
-        boolean positionChanged =
-                mouseX != x || mouseY != y;
+    public synchronized void move(int x, int y) {
+        boolean changed = mouseX != x || mouseY != y;
 
         mouseX = x;
         mouseY = y;
 
-        if (!positionChanged) {
+        if (!changed) {
             return;
         }
 
         if (mousePressed) {
-            movementPoints.add(new Point(x, y));
+            addStrokePoint(x, y);
         } else {
-            addHoverPoint(x, y);
+            hoverPoints.add(new Point(x, y));
+
+            while (hoverPoints.size() > MAX_HOVER_POINTS) {
+                hoverPoints.remove(0);
+            }
         }
     }
 
-    private void updateMousePosition(MouseEvent e) {
-        mouseX = e.getX();
-        mouseY = e.getY();
+    public synchronized void cancelPress() {
+        mousePressed = false;
     }
 
-    private void addHoverPoint(int x, int y) {
-        hoverMovementPoints.add(new Point(x, y));
+    public synchronized void clearBuffers() {
+        strokePoints.clear();
+        hoverPoints.clear();
+        newStroke = false;
+    }
 
-        while (hoverMovementPoints.size() > MAX_HOVER_POINTS) {
-            hoverMovementPoints.remove(0);
+    private void addStrokePoint(int x, int y) {
+        strokePoints.add(new Point(x, y));
+
+        while (strokePoints.size() > MAX_STROKE_POINTS) {
+            strokePoints.remove(0);
         }
     }
 
     public synchronized List<Point> consumeMovementPoints() {
-        List<Point> points =
-                new ArrayList<>(movementPoints);
-
-        movementPoints.clear();
-
+        List<Point> points = new ArrayList<>(strokePoints);
+        strokePoints.clear();
         return points;
     }
 
     public synchronized List<Point> consumeHoverMovementPoints() {
-        List<Point> points =
-                new ArrayList<>(hoverMovementPoints);
-
-        hoverMovementPoints.clear();
-
+        List<Point> points = new ArrayList<>(hoverPoints);
+        hoverPoints.clear();
         return points;
     }
 
-    public synchronized int getMouseX() {
-        return mouseX;
-    }
-
-    public synchronized int getMouseY() {
-        return mouseY;
+    public synchronized boolean consumeNewStroke() {
+        boolean value = newStroke;
+        newStroke = false;
+        return value;
     }
 
     public synchronized boolean isMousePressed() {
         return mousePressed;
-    }
-
-    public synchronized boolean isMouseClicked() {
-        return mouseClicked;
-    }
-
-    public synchronized void resetMouseClicked() {
-        mouseClicked = false;
     }
 }

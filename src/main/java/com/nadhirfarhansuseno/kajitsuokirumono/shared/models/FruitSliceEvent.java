@@ -1,4 +1,3 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.shared.models;
 
 import java.awt.Color;
@@ -11,6 +10,8 @@ public class FruitSliceEvent {
     private final int radius;
 
     private final Color color;
+    private final String fruitName;
+    private final boolean armored;
 
     private final double directionX;
     private final double directionY;
@@ -20,6 +21,8 @@ public class FruitSliceEvent {
             double y,
             int radius,
             Color color,
+            String fruitName,
+            boolean armored,
             double directionX,
             double directionY
     ) {
@@ -27,6 +30,8 @@ public class FruitSliceEvent {
         this.y = y;
         this.radius = radius;
         this.color = color;
+        this.fruitName = fruitName;
+        this.armored = armored;
 
         double length = Math.hypot(directionX, directionY);
 
@@ -53,6 +58,14 @@ public class FruitSliceEvent {
 
     public Color getColor() {
         return color;
+    }
+
+    public String getFruitName() {
+        return fruitName;
+    }
+
+    public boolean isArmored() {
+        return armored;
     }
 
     public double getDirectionX() {

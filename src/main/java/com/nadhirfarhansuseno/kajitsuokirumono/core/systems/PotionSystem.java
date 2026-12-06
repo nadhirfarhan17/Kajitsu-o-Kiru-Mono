@@ -1,4 +1,3 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.core.systems;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.shared.enums.PotionType;
@@ -19,13 +18,15 @@ public class PotionSystem {
             return;
         }
 
-        double duration = switch (potionType) {
+        activePotions.put(potionType, getDuration(potionType));
+    }
+
+    public static double getDuration(PotionType potionType) {
+        return switch (potionType) {
             case FREEZE -> 5.0;
             case FRENZY -> 10.0;
             case DOUBLE_POINTS -> 15.0;
         };
-
-        activePotions.put(potionType, duration);
     }
 
     public void update(double deltaTime) {

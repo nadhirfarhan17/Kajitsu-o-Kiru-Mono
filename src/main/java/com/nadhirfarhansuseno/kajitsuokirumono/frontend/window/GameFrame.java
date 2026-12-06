@@ -1,4 +1,3 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.window;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.GameConfig;
@@ -6,7 +5,6 @@ import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.GameConfig;
 import javax.swing.JFrame;
 import javax.swing.WindowConstants;
 import java.awt.Dimension;
-import java.awt.Toolkit;
 
 public class GameFrame extends JFrame {
 

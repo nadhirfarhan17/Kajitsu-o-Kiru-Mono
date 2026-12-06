@@ -1,4 +1,3 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.shared.models;
 
 import java.time.LocalDateTime;
@@ -15,10 +14,19 @@ public class GameResult {
             int coinsEarned,
             long duration
     ) {
+        this(score, coinsEarned, duration, LocalDateTime.now());
+    }
+
+    public GameResult(
+            int score,
+            int coinsEarned,
+            long duration,
+            LocalDateTime date
+    ) {
         this.score = score;
         this.coinsEarned = coinsEarned;
         this.duration = duration;
-        this.date = LocalDateTime.now();
+        this.date = date;
     }
 
     public int getScore() {

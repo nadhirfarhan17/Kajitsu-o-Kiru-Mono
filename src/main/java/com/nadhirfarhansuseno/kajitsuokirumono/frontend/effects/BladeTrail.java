@@ -1,4 +1,3 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.effects;
 
 import java.awt.BasicStroke;
@@ -11,8 +10,8 @@ import java.util.List;
 
 public class BladeTrail {
 
-    private static final int MAX_POINTS = 15;
-    private static final double POINT_LIFETIME = 0.18;
+    private static final int MAX_POINTS = 28;
+    private static final double POINT_LIFETIME = 0.22;
 
     private static final int MAX_HOVER_POINTS = 25;
     private static final double HOVER_LIFETIME = 0.22;
@@ -25,6 +24,8 @@ public class BladeTrail {
 
     private final List<TrailPoint> points;
     private final List<TrailPoint> hoverPoints;
+
+    private double time;
 
     public BladeTrail() {
         points = new ArrayList<>();
@@ -60,6 +61,7 @@ public class BladeTrail {
     }
 
     public void update(double deltaTime) {
+        time += deltaTime;
         updatePoints(points, deltaTime);
         updatePoints(hoverPoints, deltaTime);
     }
@@ -150,6 +152,8 @@ public class BladeTrail {
                     )
             );
 
+            Color tone = glowing ? rainbow(i, target.size()) : color;
+
             int x1 = (int) previous.x;
             int y1 = (int) previous.y;
 
@@ -158,7 +162,7 @@ public class BladeTrail {
 
             if (glowing) {
                 graphics.setColor(
-                        createAlphaColor(color, outerAlpha * fade)
+                        createAlphaColor(tone, outerAlpha * fade)
                 );
 
                 graphics.setStroke(
@@ -172,7 +176,7 @@ public class BladeTrail {
                 graphics.drawLine(x1, y1, x2, y2);
 
                 graphics.setColor(
-                        createAlphaColor(color, innerAlpha * fade)
+                        createAlphaColor(tone, innerAlpha * fade)
                 );
 
                 graphics.setStroke(
@@ -206,7 +210,7 @@ public class BladeTrail {
 
             } else {
                 graphics.setColor(
-                        createAlphaColor(color, coreAlpha * fade)
+                        createAlphaColor(tone, coreAlpha * fade)
                 );
 
                 graphics.setStroke(
@@ -222,6 +226,11 @@ public class BladeTrail {
         }
 
         graphics.dispose();
+    }
+
+    private Color rainbow(int index, int size) {
+        float hue = (float) ((index / (double) Math.max(1, size) * 0.55 + time * 0.9) % 1.0);
+        return Color.getHSBColor(hue, 0.62f, 1f);
     }
 
     private Color createAlphaColor(

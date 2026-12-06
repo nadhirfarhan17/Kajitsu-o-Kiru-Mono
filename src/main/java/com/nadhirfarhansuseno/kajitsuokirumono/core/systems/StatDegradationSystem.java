@@ -1,4 +1,3 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.core.systems;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.PlayerStats;
@@ -35,7 +34,7 @@ public class StatDegradationSystem {
             speedTimer -= SPEED_DEGRADATION_INTERVAL;
 
             if (playerStats.getSpeed() > 0) {
-                decreaseSpeed(1);
+                playerStats.decreaseSpeed(1);
             }
         }
 
@@ -43,7 +42,7 @@ public class StatDegradationSystem {
             durabilityTimer -= DURABILITY_DEGRADATION_INTERVAL;
 
             if (playerStats.getDurability() > 0) {
-                decreaseDurability(1);
+                playerStats.decreaseDurability(1);
             }
         }
     }
@@ -52,31 +51,4 @@ public class StatDegradationSystem {
         active = false;
     }
 
-    public boolean isActive() {
-        return active;
-    }
-
-    public void decreaseDurability(int amount) {
-        playerStats.decreaseDurability(amount);
-    }
-
-    public void decreaseSpeed(int amount) {
-        playerStats.decreaseSpeed(amount);
-    }
-
-    public boolean isDurabilityWeak() {
-        return playerStats.getDurability() <= 4;
-    }
-
-    public boolean isSpeedWeak() {
-        return playerStats.getSpeed() <= 4;
-    }
-
-    public int getDurability() {
-        return playerStats.getDurability();
-    }
-
-    public int getSpeed() {
-        return playerStats.getSpeed();
-    }
 }

@@ -1,4 +1,3 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.input;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.core.managers.InventoryManager;
@@ -38,6 +37,12 @@ public class PotionInputHandler {
                 keyboardInput.isDoublePointsPressed(),
                 PotionType.DOUBLE_POINTS
         );
+        keyboardInput.resetDoublePointsPressed();
+    }
+
+    public void clearPending() {
+        keyboardInput.resetFreezePressed();
+        keyboardInput.resetFrenzyPressed();
         keyboardInput.resetDoublePointsPressed();
     }
 

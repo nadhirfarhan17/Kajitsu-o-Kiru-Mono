@@ -1,4 +1,3 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.utils;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.GameConfig;
@@ -49,17 +48,5 @@ public class CoordinateScaler {
 
     public int toVirtualY(int screenY) {
         return (int) ((screenY - offsetY) / scale);
-    }
-
-    public double getScale() {
-        return scale;
-    }
-
-    public int getOffsetX() {
-        return offsetX;
-    }
-
-    public int getOffsetY() {
-        return offsetY;
     }
 }

@@ -23,15 +23,6 @@ public class CoinManager {
         currentCoins = 0;
     }
 
-    public boolean spendCoins(int amount) {
-        if (amount <= 0 || currentCoins < amount) {
-            return false;
-        }
-
-        currentCoins -= amount;
-        return true;
-    }
-
     public boolean spendTotalCoins(int amount) {
         if (amount <= 0 || totalCoins < amount) {
             return false;
@@ -49,12 +40,12 @@ public class CoinManager {
         return totalCoins;
     }
 
-    public void resetCurrentCoins() {
+    public void restoreTotalCoins(int amount) {
+        totalCoins = Math.max(0, amount);
         currentCoins = 0;
     }
 
-    public void resetAllCoins() {
+    public void resetCurrentCoins() {
         currentCoins = 0;
-        totalCoins = 0;
     }
 }
