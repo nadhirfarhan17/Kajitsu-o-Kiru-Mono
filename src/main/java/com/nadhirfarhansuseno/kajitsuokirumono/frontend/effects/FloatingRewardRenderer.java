@@ -15,11 +15,6 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-/**
- * Teks reward yang muncul setelah memotong buah.
- * Gaya: lencana kecil berbentuk pil dengan ikon (bintang, koin, hati),
- * animasi "pop" saat muncul, lalu melayang naik dan memudar.
- */
 public class FloatingRewardRenderer {
 
     private static final double DURATION = 1.25;
@@ -79,7 +74,6 @@ public class FloatingRewardRenderer {
             for (FloatingReward reward : rewards) {
                 Graphics2D r = (Graphics2D) graphics.create();
 
-                // Tetap jelas di awal, baru memudar di 35% terakhir.
                 double life = reward.getElapsedTime() / DURATION;
                 float alpha = (float) Math.max(0, Math.min(1, (1.0 - life) / 0.35));
 
@@ -92,12 +86,9 @@ public class FloatingRewardRenderer {
         }
     }
 
-    // ------------------------------------------------------------------
-
     private void drawReward(Graphics2D g, FloatingReward reward) {
         double t = reward.getElapsedTime();
 
-        // Jaga supaya tidak terpotong di tepi layar.
         double x = Math.max(90, Math.min(1190, reward.getX()));
         double y = Math.max(120, reward.getY());
 
@@ -141,7 +132,6 @@ public class FloatingRewardRenderer {
     private void drawComboBadge(Graphics2D source, int combo, double t) {
         Graphics2D g = (Graphics2D) source.create();
 
-        // Goyang kecil biar terasa hidup, makin semangat kalau combo besar.
         double wobble = Math.sin(t * 15.0) * 0.045 * Math.min(1.0, 0.5 + combo / 8.0);
         g.translate(0, -34);
         g.rotate(wobble);
@@ -157,24 +147,19 @@ public class FloatingRewardRenderer {
         int x = -w / 2;
         int y = -h / 2;
 
-        // bayangan lembut
         g.setColor(new Color(83, 69, 105, 55));
         g.fillRoundRect(x + 2, y + 5, w, h, h, h);
 
-        // badan lencana (gradasi pink -> oranye)
         g.setPaint(new GradientPaint(x, y, new Color(255, 120, 165), x + w, y + h, new Color(255, 177, 70)));
         g.fillRoundRect(x, y, w, h, h, h);
 
-        // border putih ala stiker
         g.setColor(Color.WHITE);
         g.setStroke(new BasicStroke(3f));
         g.drawRoundRect(x + 1, y + 1, w - 2, h - 2, h, h);
 
-        // kilau di atas
         g.setColor(new Color(255, 255, 255, 80));
         g.fillRoundRect(x + 10, y + 4, w - 20, h / 3, h, h);
 
-        // teks
         int tx = -fm.stringWidth(text) / 2;
         int ty = y + (h - fm.getHeight()) / 2 + fm.getAscent();
         g.setColor(new Color(150, 60, 100, 140));
@@ -182,7 +167,6 @@ public class FloatingRewardRenderer {
         g.setColor(Color.WHITE);
         g.drawString(text, tx, ty);
 
-        // sparkles berkedip di kiri-kanan
         double blink = 0.6 + 0.4 * Math.sin(t * 18.0);
         int a = (int) (255 * Math.max(0.35, blink));
         CuteUI.drawSparkle(g, x - 8, y + 2, 7 + 3 * blink, new Color(255, 205, 60, a));
@@ -228,7 +212,6 @@ public class FloatingRewardRenderer {
 
     private enum Icon { STAR, COIN }
 
-    /** Lencana berbentuk pil: ikon di kiri, angka di kanan. */
     private void drawPill(
             Graphics2D g, String text, int cx, int cy,
             Color fill, Color border, Color textColor, Icon icon
@@ -296,7 +279,7 @@ public class FloatingRewardRenderer {
 
         void update(double deltaTime) {
             elapsedTime += deltaTime;
-            // Melayang cepat di awal lalu melambat.
+
             double slow = 1.0 - Math.min(1.0, elapsedTime / DURATION) * 0.6;
             y -= FLOAT_SPEED * slow * deltaTime;
         }

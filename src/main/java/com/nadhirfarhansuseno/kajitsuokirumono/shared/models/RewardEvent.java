@@ -24,7 +24,6 @@ public class RewardEvent {
         this.kind = kind;
     }
 
-    /** Event saat hati ditebas. gained=false berarti nyawa sudah penuh. */
     public static RewardEvent life(double x, double y, boolean gained) {
         return new RewardEvent(x, y, 0, 0, 0,
                 gained ? Kind.LIFE_GAINED : Kind.LIFE_FULL);

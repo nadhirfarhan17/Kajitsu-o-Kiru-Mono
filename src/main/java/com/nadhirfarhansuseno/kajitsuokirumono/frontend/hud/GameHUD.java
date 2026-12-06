@@ -1,13 +1,13 @@
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.hud;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.core.engine.GameSession;
+import com.nadhirfarhansuseno.kajitsuokirumono.core.systems.PotionSystem;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.CuteUI;
 import com.nadhirfarhansuseno.kajitsuokirumono.shared.enums.PotionType;
 
 import java.awt.*;
 import java.awt.geom.Path2D;
 
-/** Pastel HUD kartu-kartu imut untuk playfield 1280x720. */
 public class GameHUD {
 
     private static final String FONT = "Trebuchet MS";
@@ -28,16 +28,13 @@ public class GameHUD {
         drawScoreCard(g, 18, 16, 188, 66);
         drawLivesCard(g, 216, 16, 214, 66);
         drawTimeCard(g, 440, 16, 152, 66);
+        drawStageBadge(g, 440, 90, 152, 26);
         drawCoins(g);
         drawCombo(g);
         drawPotionInventory(g);
         drawActivePotions(g);
         g.dispose();
     }
-
-    // ------------------------------------------------------------------
-    // Kartu kiri atas: score, nyawa, waktu
-    // ------------------------------------------------------------------
 
     private void drawScoreCard(Graphics2D g, int x, int y, int w, int h) {
         drawCard(g, x, y, w, h, new Color(255, 190, 75));
@@ -57,7 +54,6 @@ public class GameHUD {
         drawCard(g, x, y, w, h, low ? new Color(255, 120, 120) : new Color(255, 126, 164));
         drawLabel(g, "LIVES", x + 16, y + 22, new Color(214, 100, 135));
 
-        // Teks kecil "3/5" di kanan atas
         String count = lives + "/" + max;
         g.setFont(new Font(FONT, Font.BOLD, 14));
         g.setColor(new Color(214, 100, 135));
@@ -89,6 +85,31 @@ public class GameHUD {
         drawText(g, String.format("%02d:%02d", seconds / 60, seconds % 60), x + 62, y + 53, 24, new Color(60, 125, 170));
     }
 
+    private static final String[] STAGE_NAMES = {"SUNNY DAY", "SUNSET", "TWILIGHT", "MIDNIGHT", "NEON RUSH"};
+    private static final Color[] STAGE_COLORS = {
+            new Color(70, 180, 235), new Color(255, 140, 60), new Color(150, 110, 235),
+            new Color(70, 80, 190), new Color(255, 70, 160)
+    };
+
+    private void drawStageBadge(Graphics2D g, int x, int y, int w, int h) {
+        int stage = Math.max(0, Math.min(STAGE_NAMES.length - 1, gameSession.getDifficultyIndex()));
+        Color color = STAGE_COLORS[stage];
+
+        g.setColor(new Color(83, 69, 105, 45));
+        g.fillRoundRect(x + 2, y + 3, w, h, h, h);
+        g.setPaint(new GradientPaint(x, y, color.brighter(), x, y + h, color));
+        g.fillRoundRect(x, y, w, h, h, h);
+        g.setColor(new Color(255, 255, 255, 220));
+        g.setStroke(new BasicStroke(2f));
+        g.drawRoundRect(x + 1, y + 1, w - 2, h - 2, h, h);
+
+        g.setFont(new Font(FONT, Font.BOLD, 13));
+        FontMetrics fm = g.getFontMetrics();
+        String label = STAGE_NAMES[stage];
+        g.setColor(Color.WHITE);
+        g.drawString(label, x + (w - fm.stringWidth(label)) / 2, y + (h - fm.getHeight()) / 2 + fm.getAscent());
+    }
+
     private void drawClockIcon(Graphics2D g, double cx, double cy, double r) {
         g.setColor(Color.WHITE);
         g.fillOval((int) (cx - r), (int) (cy - r), (int) (r * 2), (int) (r * 2));
@@ -99,10 +120,6 @@ public class GameHUD {
         g.drawLine((int) cx, (int) cy, (int) (cx + r * 0.45), (int) (cy + r * 0.2));
     }
 
-    // ------------------------------------------------------------------
-    // Koin (kanan atas)
-    // ------------------------------------------------------------------
-
     private void drawCoins(Graphics2D g) {
         int coins = gameSession.getCoinManager().getCurrentCoins();
         int x = 1062, y = 16, w = 193, h = 66;
@@ -111,10 +128,6 @@ public class GameHUD {
         drawLabel(g, "COINS", x + 66, y + 24, new Color(190, 140, 60));
         drawText(g, String.valueOf(coins), x + 66, y + 54, 28, new Color(171, 119, 39));
     }
-
-    // ------------------------------------------------------------------
-    // Combo (tengah atas)
-    // ------------------------------------------------------------------
 
     private void drawCombo(Graphics2D g) {
         int combo = gameSession.getComboCount();
@@ -142,7 +155,6 @@ public class GameHUD {
         g.setColor(Color.WHITE);
         g.drawString(label, x + 22, ty);
 
-        // Bar sisa waktu combo
         double ratio = Math.max(0, Math.min(1, gameSession.getComboRemainingTime() / GameSession.COMBO_WINDOW));
         int bx = x + 14, by = y + h + 6, bw = w - 28, bh = 8;
         g.setColor(new Color(255, 255, 255, 190));
@@ -154,17 +166,12 @@ public class GameHUD {
         CuteUI.drawSparkle(g, x + w + 6, y + h - 4, 7, new Color(255, 236, 130));
     }
 
-    // ------------------------------------------------------------------
-    // Kantong potion (kanan)
-    // ------------------------------------------------------------------
-
     private static final String[] KEYS = {"F", "G", "H"};
 
     private void drawPotionInventory(Graphics2D g) {
         int x = 1062, y = 92, w = 193, h = 214;
         drawCard(g, x, y, w, h, new Color(177, 147, 235));
 
-        // Judul
         drawPotionIcon(g, x + 24, y + 27, 20, PotionType.FREEZE);
         drawText(g, "POTIONS", x + 44, y + 31, 16, new Color(120, 95, 170));
         g.setColor(new Color(177, 147, 235, 90));
@@ -189,7 +196,6 @@ public class GameHUD {
             r.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.5f));
         }
 
-        // Latar baris
         r.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), active ? 70 : 38));
         r.fillRoundRect(x, y, w, h, 18, 18);
         if (active) {
@@ -198,12 +204,10 @@ public class GameHUD {
             r.drawRoundRect(x + 1, y + 1, w - 2, h - 2, 18, 18);
         }
 
-        // Ikon di lingkaran putih
         r.setColor(Color.WHITE);
         r.fillOval(x + 5, y + 5, h - 10, h - 10);
         drawPotionIcon(r, x + h / 2, y + h / 2 + 2, 22, type);
 
-        // Nama + jumlah
         drawText(r, getPotionName(type), x + h + 2, y + 19, 13, INK);
         if (active) {
             double remaining = gameSession.getPotionSystem().getRemainingTime(type);
@@ -212,7 +216,6 @@ public class GameHUD {
             drawText(r, "x" + count, x + h + 2, y + 36, 15, color.darker());
         }
 
-        // Keycap
         int kw = 28;
         int kx = x + w - kw - 6, ky = y + (h - kw) / 2 - 1;
         r.setColor(new Color(83, 69, 105, 70));
@@ -229,18 +232,6 @@ public class GameHUD {
         r.dispose();
     }
 
-    // ------------------------------------------------------------------
-    // Potion aktif (kiri bawah) dengan bar sisa waktu
-    // ------------------------------------------------------------------
-
-    private double potionDuration(PotionType type) {
-        return switch (type) {
-            case FREEZE -> 5.0;
-            case FRENZY -> 10.0;
-            case DOUBLE_POINTS -> 15.0;
-        };
-    }
-
     private void drawActivePotions(Graphics2D g) {
         int x = 18, y = 648;
         for (PotionType type : PotionType.values()) {
@@ -255,7 +246,7 @@ public class GameHUD {
             drawText(g, getPotionName(type), x + 56, y + 23, 14, color.darker());
             drawText(g, String.format("%.1fs", remaining), x + w - 50, y + 23, 14, INK);
 
-            double ratio = Math.max(0, Math.min(1, remaining / potionDuration(type)));
+            double ratio = Math.max(0, Math.min(1, remaining / PotionSystem.getDuration(type)));
             int bx = x + 56, by = y + 33, bw = w - 70, bh = 10;
             g.setColor(new Color(83, 69, 105, 35));
             g.fillRoundRect(bx, by, bw, bh, bh, bh);
@@ -267,11 +258,6 @@ public class GameHUD {
         }
     }
 
-    // ------------------------------------------------------------------
-    // Ikon botol (dipakai juga untuk potion di playfield)
-    // ------------------------------------------------------------------
-
-    /** Shared bottle illustration used by inventory and flying potion pickups. */
     public static void drawPotionIcon(Graphics2D g, int cx, int cy, int size, PotionType type) {
         Graphics2D p = (Graphics2D) g.create();
         p.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -280,19 +266,16 @@ public class GameHUD {
         p.scale(scale, scale);
         Color liquid = getPotionColor(type);
 
-        // Soft glow and bottle shadow
         p.setColor(new Color(liquid.getRed(), liquid.getGreen(), liquid.getBlue(), 48));
         p.fillOval(-19, -18, 38, 40);
         p.setColor(new Color(73,65,89,55));
         p.fillOval(-13, 13, 27, 8);
 
-        // Neck and cork
         p.setColor(new Color(225,239,244));
         p.fillRoundRect(-6, -22, 12, 13, 5, 5);
         p.setColor(new Color(180,139,99));
         p.fillRoundRect(-7, -27, 14, 7, 3, 3);
 
-        // Glass silhouette with a rounded shoulder
         Path2D bottle = new Path2D.Double();
         bottle.moveTo(-6,-12); bottle.lineTo(-12,-5); bottle.quadTo(-16,0,-15,8);
         bottle.quadTo(-14,19,-7,20); bottle.lineTo(7,20);
@@ -308,7 +291,6 @@ public class GameHUD {
         p.setColor(new Color(255,255,255,195));
         p.fillRoundRect(-9,-5,4,14,4,4);
 
-        // Potion-specific ornament
         p.setColor(Color.WHITE);
         p.setStroke(new BasicStroke(1.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         switch (type) {
@@ -333,11 +315,6 @@ public class GameHUD {
         p.dispose();
     }
 
-    // ------------------------------------------------------------------
-    // Helper gambar
-    // ------------------------------------------------------------------
-
-    /** Kartu bulat dengan bayangan, isi krem, dan border berwarna + highlight putih. */
     private void drawCard(Graphics2D g, int x, int y, int w, int h, Color accent) {
         int arc = Math.min(h, 34);
         g.setColor(new Color(83, 69, 105, 45));

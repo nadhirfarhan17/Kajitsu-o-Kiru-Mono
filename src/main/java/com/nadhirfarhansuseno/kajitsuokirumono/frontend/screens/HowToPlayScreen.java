@@ -15,7 +15,7 @@ public class HowToPlayScreen implements Screen {
 
     private static final String[] INSTRUCTIONS = {
             "Move the mouse to guide your blade. Hold the left button and drag to slice!",
-            "Slice fruits to earn points and coins. Chain slices quickly for COMBOS!",
+            "Slice fruits for points & coins. Spiky armored fruits take several slices!",
             "You start with 3 lives. A missed fruit or a black bomb costs 1 life.",
             "Slice a red bomb and the game ends immediately. Watch out!",
             "Slice the pink hearts to get +1 life (maximum 5 lives).",
@@ -29,7 +29,7 @@ public class HowToPlayScreen implements Screen {
             new Color(255, 105, 150), new Color(177, 147, 235),
             new Color(111, 202, 246), new Color(104, 205, 166)
     };
-    /** Index baris yang menampilkan tombol potion (keycap). */
+
     private static final int POTION_KEYS_ROW = 6;
 
     public HowToPlayScreen(ScreenManager screenManager) {

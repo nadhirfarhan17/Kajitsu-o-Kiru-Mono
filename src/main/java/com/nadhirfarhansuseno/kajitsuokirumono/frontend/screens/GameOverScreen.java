@@ -1,5 +1,7 @@
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.screens;
 
+import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.GameConfig;
+
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.Button;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.CuteUI;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.AnimatedBackground;
@@ -31,7 +33,7 @@ public class GameOverScreen implements Screen {
 
     private void createButtons() {
         int width = 250;
-        int x = (1280 - width) / 2;
+        int x = (GameConfig.VIRTUAL_WIDTH - width) / 2;
         buttons.add(new Button(x, 535, width, 52, "PLAY AGAIN", () ->
                 screenManager.setScreen(new GameScreen(screenManager, screenManager.getKeyboardInput()))));
         buttons.add(new Button(x, 598, width, 48, "MAIN MENU", () ->
@@ -52,7 +54,6 @@ public class GameOverScreen implements Screen {
         CuteUI.drawCentered(g, "Aww, that was a juicy adventure!", new Font("SansSerif", Font.BOLD, 18),
                 new Color(145, 119, 153), 640, 181);
 
-        // Friendly fruit mascots around the result heading.
         CuteUI.drawFruit(g, 390, 112, 0.48, new Color(255, 185, 75));
         CuteUI.drawFruit(g, 810, 112, 0.48, new Color(255, 112, 143));
 
@@ -63,7 +64,6 @@ public class GameOverScreen implements Screen {
         drawResultCard(g, 665, 270, 225, 112, "COINS EARNED", String.valueOf(coinsEarned),
                 new Color(255, 183, 72), new Color(255, 246, 218));
 
-        // Cheerful message ribbon
         g.setColor(new Color(255, 225, 237));
         g.fillRoundRect(420, 414, 440, 66, 28, 28);
         g.setColor(new Color(255, 160, 190));

@@ -1,4 +1,3 @@
-
 package com.nadhirfarhansuseno.kajitsuokirumono.core.systems;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.Bomb;
@@ -13,7 +12,6 @@ import java.util.Random;
 
 public class SpawnSystem {
 
-    // Gerakan buah dibuat lebih lambat tanpa mengubah tinggi lintasan.
     public static final double FRUIT_SLOW_MOTION = 0.65;
 
     private final Random random = new Random();
@@ -147,7 +145,6 @@ public class SpawnSystem {
         double x = random.nextInt(screenWidth - radius * 2) + radius;
         double y = screenHeight + radius;
 
-        // Sedikit lebih landai dari buah supaya hati gampang dikejar.
         double velocityX = (random.nextDouble() * 240 - 120)
                 * speedMultiplier;
         double velocityY = -(random.nextDouble() * 120 + 700)

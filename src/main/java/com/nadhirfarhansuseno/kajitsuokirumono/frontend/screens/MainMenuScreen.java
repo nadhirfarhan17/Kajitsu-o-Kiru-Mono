@@ -1,5 +1,7 @@
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.screens;
 
+import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.GameConfig;
+
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.AnimatedBackground;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.Button;
 import java.awt.*;
@@ -46,7 +48,7 @@ public class MainMenuScreen implements Screen {
         String title = "Kajitsu o Kiru Mono";
         g.setFont(new Font("Trebuchet MS", Font.BOLD, 64));
         FontMetrics fm = g.getFontMetrics();
-        int x = (1280 - fm.stringWidth(title)) / 2;
+        int x = (GameConfig.VIRTUAL_WIDTH - fm.stringWidth(title)) / 2;
         Shape titleShape = g.getFont().createGlyphVector(g.getFontRenderContext(), title)
                 .getOutline(x, 215);
 
@@ -66,14 +68,13 @@ public class MainMenuScreen implements Screen {
         String subtitle = "THE HAPPY FRUIT-SLICING ADVENTURE";
         g.setFont(new Font("Trebuchet MS", Font.BOLD, 19));
         g.setColor(new Color(255, 255, 255, 245));
-        g.drawString(subtitle, (1280 - g.getFontMetrics().stringWidth(subtitle)) / 2, 260);
+        g.drawString(subtitle, (GameConfig.VIRTUAL_WIDTH - g.getFontMetrics().stringWidth(subtitle)) / 2, 260);
 
         String tagline = "SLICE  •  SCORE  •  COLLECT!";
         g.setFont(new Font("Trebuchet MS", Font.BOLD, 16));
         g.setColor(new Color(255, 250, 220));
-        g.drawString(tagline, (1280 - g.getFontMetrics().stringWidth(tagline)) / 2, 294);
+        g.drawString(tagline, (GameConfig.VIRTUAL_WIDTH - g.getFontMetrics().stringWidth(tagline)) / 2, 294);
 
-        // A bright playful stage behind the menu actions.
         g.setColor(new Color(255, 255, 255, 82));
         g.fillRoundRect(455, 330, 370, 315, 58, 58);
         g.setColor(new Color(255, 255, 255, 135));
