@@ -1,3 +1,4 @@
+
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.screens;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.core.engine.GameSession;
@@ -7,40 +8,35 @@ import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.HeartItem;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.NormalFruit;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.PotionItem;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.ToughFruit;
-import com.nadhirfarhansuseno.kajitsuokirumono.frontend.audio.GameAudio;
-import com.nadhirfarhansuseno.kajitsuokirumono.frontend.audio.GameAudio.Sfx;
-import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.AnimatedBackground;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.effects.BladeTrail;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.effects.ExplosionEffectRenderer;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.effects.FloatingRewardRenderer;
-import com.nadhirfarhansuseno.kajitsuokirumono.frontend.effects.FruitPainter;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.effects.FruitSliceRenderer;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.effects.ParticleSystem;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.effects.PotionEffectRenderer;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.hud.GameHUD;
+import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.AnimatedBackground;
+import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.CuteUI;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.input.KeyboardInput;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.input.MouseInput;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.input.PotionInputHandler;
-import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.FruitHitEvent;
 import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.FruitSliceEvent;
-import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.GameConfig;
-import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.GameResult;
 import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.RewardEvent;
 
 import java.awt.Color;
+import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.RenderingHints;
+import java.awt.BasicStroke;
+import java.awt.geom.Arc2D;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 
 public class GameScreen implements Screen {
 
-    private static final double GAME_OVER_DELAY = 0.9;
-
-    private static final Color TOUGH_SHELL = new Color(120, 96, 62);
-    private static final Color ARMOR_SPARK = new Color(255, 214, 96);
-    private static final Color STEEL_SPARK = new Color(214, 224, 238);
+    private static final Color BACKGROUND_COLOR =
+            new Color(25, 35, 55);
 
     private final ScreenManager screenManager;
     private final GameSession gameSession;
@@ -54,24 +50,11 @@ public class GameScreen implements Screen {
     private final ExplosionEffectRenderer explosionEffectRenderer;
     private final ParticleSystem particleSystem;
     private final FruitSliceRenderer fruitSliceRenderer;
+
     private final BladeTrail bladeTrail;
 
-    private final Random random = new Random();
-
-    private double animationTime;
-    private int lastLives;
-
-    private double shakeRemaining;
-    private double shakeDuration;
-    private double shakeIntensity;
-    private int shakeOffsetX;
-    private int shakeOffsetY;
-
-    private boolean gameOverHandled;
-    private double gameOverCountdown;
-    private boolean newRecord;
-    private int finalScore;
-    private int coinsEarned;
+    private boolean gameOverTransitioned;
+    private boolean wasMousePressed;
 
     public GameScreen(
             ScreenManager screenManager,
@@ -99,127 +82,65 @@ public class GameScreen implements Screen {
         this.floatingRewardRenderer = new FloatingRewardRenderer();
         this.explosionEffectRenderer = new ExplosionEffectRenderer();
         this.fruitSliceRenderer = new FruitSliceRenderer();
+
         this.bladeTrail = new BladeTrail();
 
-        this.lastLives = gameSession.getLives();
-    }
-
-    @Override
-    public void onEnter() {
-
-        potionInputHandler.clearPending();
-        bladeTrail.clearAll();
-    }
-
-    @Override
-    public void onFocusLost() {
-
-        onEscapePressed();
+        this.gameOverTransitioned = false;
+        this.wasMousePressed = false;
     }
 
     @Override
     public void update(double deltaTime) {
-        animationTime += deltaTime;
-
-        background.setTheme(gameSession.getDifficultyIndex());
-        background.update(deltaTime);
-
-        List<Point> movementPoints = mouseInput.consumeMovementPoints();
-        List<Point> hoverMovementPoints = mouseInput.consumeHoverMovementPoints();
-        boolean newStroke = mouseInput.consumeNewStroke();
-        boolean mousePressed = mouseInput.isMousePressed();
-
-        boolean bombExploded = false;
-
-        if (!gameSession.isGameOver()) {
-            gameSession.update(deltaTime);
-            updatePotionInput();
-
-            gameSession.processSlicingPoints(movementPoints, newStroke, mousePressed);
-
-            updateBladeTrail(deltaTime, movementPoints, hoverMovementPoints, newStroke);
-        } else {
-            bladeTrail.update(deltaTime);
+        if (gameOverTransitioned) {
+            return;
         }
 
-        collectFruitSliceEvents();
-        collectHitEvents();
-        collectRewardEvents();
-        bombExploded = createFruitSliceEffects();
+        background.update(deltaTime);
+        gameSession.update(deltaTime);
 
-        playLifeLostSound(bombExploded);
+        potionInputHandler.update();
+
+        List<Point> movementPoints =
+                mouseInput.consumeMovementPoints();
+
+        List<Point> hoverMovementPoints =
+                mouseInput.consumeHoverMovementPoints();
+
+        boolean mousePressed = mouseInput.isMousePressed();
+
+        gameSession.processSlicingPoints(
+                movementPoints,
+                mousePressed
+        );
+
+        // Consume fruit slice events.
+        collectFruitSliceEvents();
+
+        updateBladeTrail(
+                deltaTime,
+                movementPoints,
+                hoverMovementPoints,
+                mousePressed
+        );
+
+        collectRewardEvents();
+        createFruitSliceEffects();
 
         particleSystem.update(deltaTime);
         fruitSliceRenderer.update(deltaTime);
         potionEffectRenderer.update(deltaTime);
         floatingRewardRenderer.update(deltaTime);
         explosionEffectRenderer.update(deltaTime);
-        updateShake(deltaTime);
 
-        checkGameOverTransition(deltaTime);
-    }
-
-    private void updatePotionInput() {
-        int before = countActivePotions();
-        potionInputHandler.update();
-
-        if (countActivePotions() > before) {
-            GameAudio.play(Sfx.POTION);
-        }
-    }
-
-    private int countActivePotions() {
-        int count = 0;
-
-        for (var type : com.nadhirfarhansuseno.kajitsuokirumono.shared.enums.PotionType.values()) {
-            if (gameSession.getPotionSystem().isActive(type)) {
-                count++;
-            }
-        }
-
-        return count;
+        checkGameOverTransition();
     }
 
     private void collectFruitSliceEvents() {
-        List<FruitSliceEvent> events = gameSession.consumeFruitSliceEvents();
+        List<FruitSliceEvent> events =
+                gameSession.consumeFruitSliceEvents();
 
         for (FruitSliceEvent event : events) {
             fruitSliceRenderer.addSlice(event);
-        }
-
-        if (!events.isEmpty()) {
-            GameAudio.play(Sfx.SLICE);
-        }
-    }
-
-    private void collectHitEvents() {
-        for (FruitHitEvent hit : gameSession.consumeHitEvents()) {
-            if (hit.armored()) {
-                particleSystem.createEffect(hit.x(), hit.y(), ARMOR_SPARK, 12);
-                particleSystem.createEffect(hit.x(), hit.y(), STEEL_SPARK, 8);
-                GameAudio.play(Sfx.ARMOR_HIT);
-            } else {
-                particleSystem.createEffect(hit.x(), hit.y(), Color.WHITE, 7);
-                GameAudio.play(Sfx.SLICE);
-            }
-        }
-    }
-
-    private void collectRewardEvents() {
-        boolean coinSound = false;
-
-        for (RewardEvent event : gameSession.consumeRewardEvents()) {
-            floatingRewardRenderer.addReward(event);
-
-            if (event.getKind() == RewardEvent.Kind.LIFE_GAINED) {
-                GameAudio.play(Sfx.HEART);
-            } else if (event.getCoins() > 0) {
-                coinSound = true;
-            }
-        }
-
-        if (coinSound) {
-            GameAudio.play(Sfx.COIN);
         }
     }
 
@@ -227,148 +148,157 @@ public class GameScreen implements Screen {
             double deltaTime,
             List<Point> movementPoints,
             List<Point> hoverMovementPoints,
-            boolean newStroke
+            boolean mousePressed
     ) {
         bladeTrail.update(deltaTime);
 
-        if (newStroke) {
+        if (mousePressed) {
 
-            bladeTrail.clear();
-        }
-
-        if (!movementPoints.isEmpty()) {
-
+            // Remove hover effect when slicing starts.
             bladeTrail.clearHover();
 
-            for (Point point : movementPoints) {
-                bladeTrail.addPoint(point.x, point.y);
+            // Start a fresh slicing trail.
+            if (!wasMousePressed) {
+                bladeTrail.clear();
+                wasMousePressed = true;
             }
 
-            return;
-        }
+            for (Point point : movementPoints) {
+                if (point != null) {
+                    bladeTrail.addPoint(
+                            point.x,
+                            point.y
+                    );
+                }
+            }
 
-        for (Point point : hoverMovementPoints) {
-            bladeTrail.addHoverPoint(point.x, point.y);
-        }
-    }
+        } else {
 
-    private void playLifeLostSound(boolean bombExploded) {
-        int lives = gameSession.getLives();
+            wasMousePressed = false;
 
-        if (lives < lastLives && !bombExploded) {
-            GameAudio.play(Sfx.LIFE_LOST);
-        }
-
-        lastLives = lives;
-    }
-
-    private void checkGameOverTransition(double deltaTime) {
-        if (!gameSession.isGameOver()) {
-            return;
-        }
-
-        if (!gameOverHandled) {
-            gameOverHandled = true;
-            gameOverCountdown = GAME_OVER_DELAY;
-
-            finalScore = gameSession.getScoreManager().getScore();
-            coinsEarned = gameSession.getCoinsEarned();
-
-            newRecord = screenManager.submitGameResult(
-                    new GameResult(
-                            finalScore,
-                            coinsEarned,
-                            (long) gameSession.getElapsedTime()
-                    )
-            );
-
-            GameAudio.play(Sfx.GAME_OVER);
-            return;
-        }
-
-        gameOverCountdown -= deltaTime;
-
-        if (gameOverCountdown <= 0) {
-            screenManager.setScreen(
-                    new GameOverScreen(screenManager, finalScore, coinsEarned, newRecord)
-            );
+            // Add points for the normal hover trail.
+            for (Point point : hoverMovementPoints) {
+                if (point != null) {
+                    bladeTrail.addHoverPoint(
+                            point.x,
+                            point.y
+                    );
+                }
+            }
         }
     }
 
-    private boolean createFruitSliceEffects() {
-        boolean bombExploded = false;
+    private void checkGameOverTransition() {
+        if (!gameSession.isGameOver() || gameOverTransitioned) {
+            return;
+        }
 
-        for (Fruit fruit : gameSession.getFruits()) {
+        gameOverTransitioned = true;
+
+        int finalScore =
+                gameSession.getScoreManager().getScore();
+
+        boolean newRecord = screenManager.submitScore(finalScore);
+        screenManager.saveProgress();
+
+        int coinsEarned =
+                gameSession.getCoinsEarned();
+
+        screenManager.setScreen(
+                new GameOverScreen(
+                        screenManager,
+                        finalScore,
+                        coinsEarned,
+                        newRecord
+                )
+        );
+    }
+
+    private void collectRewardEvents() {
+        List<RewardEvent> events =
+                gameSession.consumeRewardEvents();
+
+        for (RewardEvent event : events) {
+            floatingRewardRenderer.addReward(event);
+        }
+    }
+
+    private void createFruitSliceEffects() {
+        List<Fruit> fruits = gameSession.getFruits();
+        List<Fruit> slicedFruits = new ArrayList<>();
+
+        for (Fruit fruit : fruits) {
             if (!fruit.isSliced()) {
                 continue;
             }
 
-            double x = fruit.getX();
-            double y = fruit.getY();
-
             if (fruit instanceof NormalFruit normalFruit) {
-                particleSystem.createEffect(x, y, normalFruit.getColor(), 15);
-                particleSystem.createEffect(x, y, Color.WHITE, 5);
+                particleSystem.createEffect(
+                        fruit.getX(),
+                        fruit.getY(),
+                        normalFruit.getColor(),
+                        15
+                );
 
             } else if (fruit instanceof ToughFruit) {
-                particleSystem.createEffect(x, y, TOUGH_SHELL, 14);
-                particleSystem.createEffect(x, y, ARMOR_SPARK, 14);
-                particleSystem.createEffect(x, y, STEEL_SPARK, 6);
-                startShake(0.16, 5);
+                particleSystem.createEffect(
+                        fruit.getX(),
+                        fruit.getY(),
+                        new Color(120, 100, 80),
+                        20
+                );
 
             } else if (fruit instanceof PotionItem potionItem) {
-                particleSystem.createEffect(x, y, potionItem.getColor(), 20);
-                GameAudio.play(Sfx.POTION);
+                particleSystem.createEffect(
+                        fruit.getX(),
+                        fruit.getY(),
+                        potionItem.getColor(),
+                        20
+                );
 
             } else if (fruit instanceof HeartItem) {
-                particleSystem.createEffect(x, y, new Color(255, 105, 150), 22);
+                particleSystem.createEffect(
+                        fruit.getX(),
+                        fruit.getY(),
+                        new Color(255, 105, 150),
+                        22
+                );
 
             } else if (fruit instanceof Bomb bomb) {
-                bombExploded = true;
-                GameAudio.play(Sfx.BOMB);
+                Color bombColor = bomb.isInstantGameOver()
+                        ? Color.RED
+                        : Color.BLACK;
+
+                particleSystem.createEffect(
+                        fruit.getX(),
+                        fruit.getY(),
+                        bombColor,
+                        25
+                );
 
                 if (bomb.isInstantGameOver()) {
-                    particleSystem.createEffect(x, y, Color.RED, 25);
-                    explosionEffectRenderer.addRedBombExplosion(x, y);
-                    startShake(0.7, 24);
+                    explosionEffectRenderer.addRedBombExplosion(
+                            fruit.getX(),
+                            fruit.getY()
+                    );
                 } else {
-                    particleSystem.createEffect(x, y, Color.DARK_GRAY, 25);
-                    explosionEffectRenderer.addBlackBombExplosion(x, y);
-                    startShake(0.4, 14);
+                    explosionEffectRenderer.addBlackBombExplosion(
+                            fruit.getX(),
+                            fruit.getY()
+                    );
                 }
             }
+
+            slicedFruits.add(fruit);
         }
 
-        gameSession.cleanupSlicedFruits();
-
-        return bombExploded;
-    }
-
-    private void startShake(double duration, double intensity) {
-        if (intensity >= shakeIntensity * (shakeRemaining / Math.max(0.0001, shakeDuration))) {
-            shakeDuration = duration;
-            shakeRemaining = duration;
-            shakeIntensity = intensity;
-        }
-    }
-
-    private void updateShake(double deltaTime) {
-        if (shakeRemaining <= 0) {
-            shakeOffsetX = 0;
-            shakeOffsetY = 0;
-            return;
-        }
-
-        shakeRemaining = Math.max(0, shakeRemaining - deltaTime);
-
-        double strength = shakeIntensity * (shakeRemaining / shakeDuration);
-        shakeOffsetX = (int) ((random.nextDouble() * 2 - 1) * strength);
-        shakeOffsetY = (int) ((random.nextDouble() * 2 - 1) * strength);
+        fruits.removeAll(slicedFruits);
     }
 
     @Override
     public void render(Graphics2D g2d) {
-        Graphics2D graphics = (Graphics2D) g2d.create();
+        Graphics2D graphics =
+                (Graphics2D) g2d.create();
 
         graphics.setRenderingHint(
                 RenderingHints.KEY_ANTIALIASING,
@@ -377,34 +307,230 @@ public class GameScreen implements Screen {
 
         background.render(graphics);
 
-        graphics.translate(shakeOffsetX, shakeOffsetY);
+        renderFruits(graphics);
 
-        for (Fruit fruit : gameSession.getFruits()) {
-            if (!fruit.isSliced()) {
-                FruitPainter.drawEntity(graphics, fruit, animationTime);
-            }
-        }
-
+        // Render split fruit animation.
         fruitSliceRenderer.render(graphics);
+
+        // Subtle cursor hover trail.
         bladeTrail.renderHover(graphics);
+
+        // Brighter slicing trail.
         bladeTrail.render(graphics);
+
         particleSystem.render(graphics);
         explosionEffectRenderer.render(graphics);
-
-        graphics.translate(-shakeOffsetX, -shakeOffsetY);
 
         gameHUD.render(graphics);
 
         potionEffectRenderer.render(
                 graphics,
-                GameConfig.VIRTUAL_WIDTH,
-                GameConfig.VIRTUAL_HEIGHT,
+                1280,
+                720,
                 gameSession.getPotionSystem()
         );
 
         floatingRewardRenderer.render(graphics);
 
         graphics.dispose();
+    }
+
+    private void renderFruits(Graphics2D g2d) {
+        for (Fruit fruit : gameSession.getFruits()) {
+            if (fruit.isSliced()) {
+                continue;
+            }
+
+            if (fruit instanceof NormalFruit normalFruit) {
+                drawNormalFruit(g2d, normalFruit);
+
+            } else if (fruit instanceof ToughFruit toughFruit) {
+                drawToughFruit(g2d, toughFruit);
+
+            } else if (fruit instanceof PotionItem potionItem) {
+                drawPotion(g2d, potionItem);
+
+            } else if (fruit instanceof HeartItem heartItem) {
+                drawHeartPickup(g2d, heartItem);
+
+            } else if (fruit instanceof Bomb bomb) {
+                drawBomb(g2d, bomb);
+            }
+        }
+    }
+
+    private void drawNormalFruit(
+            Graphics2D g2d,
+            NormalFruit fruit
+    ) {
+        int radius = fruit.getRadius();
+
+        int x = (int) fruit.getX() - radius;
+        int y = (int) fruit.getY() - radius;
+
+        g2d.setColor(fruit.getColor());
+        g2d.fillOval(x, y, radius * 2, radius * 2);
+
+        g2d.setColor(new Color(255, 255, 255, 100));
+        g2d.fillOval(
+                x + radius / 3,
+                y + radius / 4,
+                radius / 2,
+                radius / 3
+        );
+
+        g2d.setColor(new Color(40, 40, 40, 150));
+        g2d.setStroke(new BasicStroke(2f));
+        g2d.drawOval(x, y, radius * 2, radius * 2);
+
+        // Cute expressive face, keeping each fruit recognisable at a glance.
+        int eyeY = (int) fruit.getY() - radius / 6;
+        int eyeOffset = radius / 3;
+        g2d.setColor(new Color(45, 55, 65));
+        g2d.fillOval((int) fruit.getX() - eyeOffset - 2, eyeY, 5, 8);
+        g2d.fillOval((int) fruit.getX() + eyeOffset - 2, eyeY, 5, 8);
+        g2d.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g2d.draw(new Arc2D.Double((int) fruit.getX() - 8,
+                (int) fruit.getY() - 2, 16, 12, 205, 130, Arc2D.OPEN));
+        g2d.setColor(new Color(255, 120, 130, 135));
+        g2d.fillOval((int) fruit.getX() - radius / 2 - 3,
+                (int) fruit.getY() + 4, 9, 5);
+        g2d.fillOval((int) fruit.getX() + radius / 2 - 6,
+                (int) fruit.getY() + 4, 9, 5);
+
+        // Small leaf gives the fruit a more finished cartoon silhouette.
+        g2d.setColor(new Color(74, 190, 105));
+        g2d.fillOval((int) fruit.getX() + 1, y - 7, 15, 9);
+    }
+
+    private void drawToughFruit(
+            Graphics2D g2d,
+            ToughFruit fruit
+    ) {
+        int radius = fruit.getRadius();
+
+        int x = (int) fruit.getX() - radius;
+        int y = (int) fruit.getY() - radius;
+
+        g2d.setColor(new Color(120, 100, 80));
+        g2d.fillOval(
+                x,
+                y,
+                radius * 2,
+                radius * 2
+        );
+
+        g2d.setColor(new Color(160, 140, 110));
+        g2d.fillOval(
+                x + radius / 3,
+                y + radius / 4,
+                radius / 2,
+                radius / 3
+        );
+
+        g2d.setColor(new Color(70, 55, 40));
+        g2d.drawOval(
+                x,
+                y,
+                radius * 2,
+                radius * 2
+        );
+
+        g2d.setColor(Color.WHITE);
+        g2d.drawString(
+                "TOUGH",
+                (int) fruit.getX() - 20,
+                (int) fruit.getY() + 5
+        );
+    }
+
+    private void drawPotion(
+            Graphics2D g2d,
+            PotionItem potion
+    ) {
+        // Use the same illustrated bottle as the HUD, with a larger size in the playfield.
+        GameHUD.drawPotionIcon(
+                g2d,
+                (int) potion.getX(),
+                (int) potion.getY(),
+                Math.max(34, potion.getRadius() * 2),
+                potion.getPotionType()
+        );
+    }
+
+    private void drawHeartPickup(
+            Graphics2D g2d,
+            HeartItem heart
+    ) {
+        double pulse = 1.0 + 0.07 * Math.sin(
+                gameSession.getElapsedTime() * 9.0
+        );
+        int cx = (int) heart.getX();
+        int cy = (int) heart.getY();
+        double size = heart.getRadius() * 2.1 * pulse;
+
+        // Aura lembut supaya hati gampang kelihatan di antara buah.
+        g2d.setColor(new Color(255, 150, 185, 70));
+        g2d.fillOval(cx - heart.getRadius() - 8, cy - heart.getRadius() - 8,
+                heart.getRadius() * 2 + 16, heart.getRadius() * 2 + 16);
+
+        CuteUI.drawHeart(g2d, cx, cy, size,
+                new Color(255, 96, 140), true);
+    }
+
+    private void drawBomb(
+            Graphics2D g2d,
+            Bomb bomb
+    ) {
+        int radius = bomb.getRadius();
+
+        int x = (int) bomb.getX() - radius;
+        int y = (int) bomb.getY() - radius;
+
+        Color bombColor = bomb.isInstantGameOver()
+                ? new Color(220, 45, 45)
+                : new Color(30, 30, 30);
+
+        g2d.setColor(bombColor);
+        g2d.fillOval(
+                x,
+                y,
+                radius * 2,
+                radius * 2
+        );
+
+        g2d.setColor(new Color(150, 150, 150));
+        g2d.fillOval(
+                x + radius / 3,
+                y + radius / 4,
+                radius / 2,
+                radius / 3
+        );
+
+        g2d.setColor(Color.WHITE);
+        g2d.drawOval(
+                x,
+                y,
+                radius * 2,
+                radius * 2
+        );
+
+        // Fuse
+        g2d.setColor(new Color(180, 150, 100));
+        g2d.drawLine(
+                (int) bomb.getX(),
+                y,
+                (int) bomb.getX() + 8,
+                y - 12
+        );
+
+        g2d.setColor(Color.ORANGE);
+        g2d.fillOval(
+                (int) bomb.getX() + 5,
+                y - 16,
+                8,
+                8
+        );
     }
 
     @Override
@@ -416,5 +542,9 @@ public class GameScreen implements Screen {
         screenManager.setScreen(
                 new PauseScreen(screenManager, this)
         );
+    }
+
+    public GameSession getGameSession() {
+        return gameSession;
     }
 }

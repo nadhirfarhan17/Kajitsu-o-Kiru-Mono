@@ -2,7 +2,7 @@ package com.nadhirfarhansuseno.kajitsuokirumono.shared.models;
 
 public class RewardEvent {
 
-    public enum Kind {FRUIT, LIFE_GAINED, LIFE_FULL}
+    public enum Kind { FRUIT, LIFE_GAINED, LIFE_FULL }
 
     private final double x;
     private final double y;
@@ -24,32 +24,16 @@ public class RewardEvent {
         this.kind = kind;
     }
 
+    /** Event saat hati ditebas. gained=false berarti nyawa sudah penuh. */
     public static RewardEvent life(double x, double y, boolean gained) {
         return new RewardEvent(x, y, 0, 0, 0,
                 gained ? Kind.LIFE_GAINED : Kind.LIFE_FULL);
     }
 
-    public double getX() {
-        return x;
-    }
-
-    public double getY() {
-        return y;
-    }
-
-    public int getScore() {
-        return score;
-    }
-
-    public int getCoins() {
-        return coins;
-    }
-
-    public int getCombo() {
-        return combo;
-    }
-
-    public Kind getKind() {
-        return kind;
-    }
+    public double getX() { return x; }
+    public double getY() { return y; }
+    public int getScore() { return score; }
+    public int getCoins() { return coins; }
+    public int getCombo() { return combo; }
+    public Kind getKind() { return kind; }
 }

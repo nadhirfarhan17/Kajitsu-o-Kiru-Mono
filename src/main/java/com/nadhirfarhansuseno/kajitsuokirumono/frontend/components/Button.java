@@ -1,15 +1,15 @@
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.components;
 
-import com.nadhirfarhansuseno.kajitsuokirumono.frontend.audio.GameAudio;
-
 import java.awt.*;
 
+/** Bright, rounded arcade button with no side icon or logo. */
 public class Button {
     private final Rectangle bounds;
     private final String text;
     private final Runnable action;
     private final Color backgroundColor;
     private boolean hovered;
+    private boolean enabled = true;
 
     public Button(int x, int y, int width, int height, String text, Runnable action) {
         this.bounds = new Rectangle(x, y, width, height);
@@ -21,8 +21,7 @@ public class Button {
     private Color chooseColor(String label) {
         String value = label == null ? "" : label.toUpperCase();
         if (value.contains("BACK") || value.contains("MENU")) return new Color(69, 177, 224);
-        if (value.contains("PLAY") || value.contains("AGAIN") || value.contains("RESUME"))
-            return new Color(255, 91, 139);
+        if (value.contains("PLAY") || value.contains("AGAIN") || value.contains("RESUME")) return new Color(255, 91, 139);
         if (value.contains("SETTING")) return new Color(157, 112, 224);
         if (value.contains("SHOP") || value.contains("COIN")) return new Color(255, 171, 48);
         if (value.contains("HOW")) return new Color(51, 190, 137);
@@ -36,16 +35,17 @@ public class Button {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
-        int lift = hovered ? -4 : 0;
-        if (hovered) {
+        int lift = hovered && enabled ? -4 : 0;
+        if (hovered && enabled) {
             g.translate(bounds.getCenterX(), bounds.getCenterY() + lift);
             g.scale(1.035, 1.035);
             g.translate(-bounds.getCenterX(), -bounds.getCenterY());
         }
 
         int x = bounds.x, y = bounds.y + lift, w = bounds.width, h = bounds.height;
-        Color fill = hovered ? backgroundColor.brighter() : backgroundColor;
+        Color fill = enabled ? (hovered ? backgroundColor.brighter() : backgroundColor) : new Color(170, 170, 170);
 
+        // Soft shadow and chunky lower edge give the button a toy-like feel.
         g.setColor(new Color(65, 66, 105, 75));
         g.fillRoundRect(x + 5, y + 7, w - 10, h, h, h);
         g.setColor(fill.darker().darker());
@@ -68,20 +68,16 @@ public class Button {
         g.setColor(Color.WHITE);
         g.drawString(text, tx, ty);
 
+        // Tiny decorative dots stay on the edge, never beside the label.
         g.setColor(new Color(255, 255, 255, hovered ? 235 : 165));
         g.fillOval(x + 13, y + h / 2 - 2, 4, 4);
         g.fillOval(x + w - 17, y + h / 2 - 2, 4, 4);
         g.dispose();
     }
 
-    public void updateHover(int mouseX, int mouseY) {
-        hovered = bounds.contains(mouseX, mouseY);
-    }
-
-    public void onClick(int mouseX, int mouseY) {
-        if (bounds.contains(mouseX, mouseY) && action != null) {
-            GameAudio.play(GameAudio.Sfx.CLICK);
-            action.run();
-        }
-    }
+    public void updateHover(int mouseX, int mouseY) { hovered = enabled && bounds.contains(mouseX, mouseY); }
+    public void onClick(int mouseX, int mouseY) { if (enabled && bounds.contains(mouseX, mouseY) && action != null) action.run(); }
+    public void setEnabled(boolean enabled) { this.enabled = enabled; if (!enabled) hovered = false; }
+    public boolean isHovered() { return hovered; }
+    public Rectangle getBounds() { return new Rectangle(bounds); }
 }

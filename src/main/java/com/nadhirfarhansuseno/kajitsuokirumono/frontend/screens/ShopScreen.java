@@ -1,14 +1,13 @@
+
 package com.nadhirfarhansuseno.kajitsuokirumono.frontend.screens;
 
-import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.GameConfig;
-
-import com.nadhirfarhansuseno.kajitsuokirumono.backend.model.PurchaseResult;
-import com.nadhirfarhansuseno.kajitsuokirumono.backend.service.ShopService;
+import com.nadhirfarhansuseno.kajitsuokirumono.core.managers.ShopManager;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.Button;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.AnimatedBackground;
 import com.nadhirfarhansuseno.kajitsuokirumono.shared.enums.PotionType;
 
 import java.awt.Color;
+import java.awt.GradientPaint;
 import java.awt.BasicStroke;
 import java.awt.Font;
 import java.awt.Graphics2D;
@@ -16,11 +15,17 @@ import java.awt.RenderingHints;
 
 public class ShopScreen implements Screen {
 
+    private static final Color BACKGROUND_COLOR =
+            new Color(82, 190, 207);
+
     private static final Color BAR_COLOR =
             new Color(255, 255, 255, 225);
 
     private static final Color BAR_BORDER =
             new Color(255, 255, 255, 245);
+
+    private static final Color TITLE_COLOR =
+            new Color(255, 143, 66);
 
     private static final Color TEXT_COLOR =
             new Color(45, 72, 91);
@@ -36,7 +41,7 @@ public class ShopScreen implements Screen {
 
     private final ScreenManager screenManager;
     private final AnimatedBackground background = new AnimatedBackground();
-    private final ShopService shopService;
+    private final ShopManager shopManager;
 
     private final Button backButton;
 
@@ -53,7 +58,11 @@ public class ShopScreen implements Screen {
     public ShopScreen(ScreenManager screenManager) {
         this.screenManager = screenManager;
 
-        this.shopService = screenManager.getBackend().shop();
+        this.shopManager = new ShopManager(
+                screenManager.getCoinManager(),
+                screenManager.getPlayerStats(),
+                screenManager.getInventoryManager()
+        );
 
         backButton = new Button(
                 40, 35, 140, 45,
@@ -95,33 +104,47 @@ public class ShopScreen implements Screen {
     }
 
     private void buyDurability() {
-        showResult(
-                shopService.buyDurabilityUpgrade(),
-                "Durability upgraded successfully!"
-        );
+        boolean success = shopManager.buyDurabilityUpgrade();
+
+        if (success) {
+            screenManager.saveProgress();
+            showMessage("Durability upgraded successfully!", true);
+        } else {
+            showMessage(
+                    "Not enough coins or maximum level reached!",
+                    false
+            );
+        }
     }
 
     private void buySpeed() {
-        showResult(
-                shopService.buySpeedUpgrade(),
-                "Speed upgraded successfully!"
-        );
+        boolean success = shopManager.buySpeedUpgrade();
+
+        if (success) {
+            screenManager.saveProgress();
+            showMessage("Speed upgraded successfully!", true);
+        } else {
+            showMessage(
+                    "Not enough coins or maximum level reached!",
+                    false
+            );
+        }
     }
 
     private void buyPotion(PotionType type) {
-        showResult(
-                shopService.buyPotion(type),
-                type.name() + " potion purchased successfully!"
-        );
-    }
+        boolean success = shopManager.buyPotion(type);
 
-    private void showResult(PurchaseResult result, String successMessage) {
-        switch (result) {
-            case SUCCESS -> showMessage(successMessage, true);
-            case INSUFFICIENT_COINS -> showMessage("Not enough coins!", false);
-            case MAX_LEVEL_REACHED -> showMessage("Maximum level reached!", false);
-            case INVENTORY_FULL -> showMessage("Potion inventory is full!", false);
-            case INVALID_ITEM -> showMessage("Purchase failed!", false);
+        if (success) {
+            screenManager.saveProgress();
+            showMessage(
+                    type.name() + " potion purchased successfully!",
+                    true
+            );
+        } else {
+            showMessage(
+                    "Not enough coins or potion inventory is full!",
+                    false
+            );
         }
     }
 
@@ -176,7 +199,7 @@ public class ShopScreen implements Screen {
 
         g2d.drawString(
                 title,
-                (GameConfig.VIRTUAL_WIDTH - titleWidth) / 2,
+                (1280 - titleWidth) / 2,
                 95
         );
 
@@ -194,7 +217,7 @@ public class ShopScreen implements Screen {
 
         g2d.drawString(
                 subtitle,
-                (GameConfig.VIRTUAL_WIDTH - subtitleWidth) / 2,
+                (1280 - subtitleWidth) / 2,
                 128
         );
 
@@ -212,7 +235,7 @@ public class ShopScreen implements Screen {
 
         g2d.drawString(
                 coins,
-                (GameConfig.VIRTUAL_WIDTH - coinsWidth) / 2,
+                (1280 - coinsWidth) / 2,
                 185
         );
     }
@@ -223,14 +246,14 @@ public class ShopScreen implements Screen {
                 "Level: "
                         + screenManager.getPlayerStats().getDurability()
                         + "/10",
-                "Price: " + shopService.getDurabilityUpgradePrice());
+                "Price: " + shopManager.getDurabilityUpgradePrice());
 
         drawRow(g2d, 322, "SPEED",
                 "Improves blade movement",
                 "Level: "
                         + screenManager.getPlayerStats().getSpeed()
                         + "/10",
-                "Price: " + shopService.getSpeedUpgradePrice());
+                "Price: " + shopManager.getSpeedUpgradePrice());
 
         drawRow(g2d, 404, "FREEZE POTION",
                 "Freezes gameplay for 5 seconds",
@@ -239,7 +262,7 @@ public class ShopScreen implements Screen {
                         .getPotionCount(PotionType.FREEZE)
                         + "/5",
                 "Price: "
-                        + shopService.getPotionPrice(PotionType.FREEZE));
+                        + shopManager.getPotionPrice(PotionType.FREEZE));
 
         drawRow(g2d, 486, "FRENZY POTION",
                 "Activates frenzy for 10 seconds",
@@ -248,7 +271,7 @@ public class ShopScreen implements Screen {
                         .getPotionCount(PotionType.FRENZY)
                         + "/5",
                 "Price: "
-                        + shopService.getPotionPrice(PotionType.FRENZY));
+                        + shopManager.getPotionPrice(PotionType.FRENZY));
 
         drawRow(g2d, 568, "DOUBLE POINTS POTION",
                 "Doubles score for 15 seconds",
@@ -257,7 +280,7 @@ public class ShopScreen implements Screen {
                         .getPotionCount(PotionType.DOUBLE_POINTS)
                         + "/5",
                 "Price: "
-                        + shopService.getPotionPrice(PotionType.DOUBLE_POINTS));
+                        + shopManager.getPotionPrice(PotionType.DOUBLE_POINTS));
     }
 
     private void drawRow(
@@ -326,7 +349,7 @@ public class ShopScreen implements Screen {
 
         g2d.drawString(
                 purchaseMessage,
-                (GameConfig.VIRTUAL_WIDTH - textWidth) / 2,
+                (1280 - textWidth) / 2,
                 680
         );
     }

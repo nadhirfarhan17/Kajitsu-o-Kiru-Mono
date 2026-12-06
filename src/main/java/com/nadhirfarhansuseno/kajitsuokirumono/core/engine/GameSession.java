@@ -1,6 +1,5 @@
-package com.nadhirfarhansuseno.kajitsuokirumono.core.engine;
 
-import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.GameConfig;
+package com.nadhirfarhansuseno.kajitsuokirumono.core.engine;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.Blade;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.entities.Bomb;
@@ -13,14 +12,14 @@ import com.nadhirfarhansuseno.kajitsuokirumono.core.managers.BladeManager;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.managers.CoinManager;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.managers.InventoryManager;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.managers.ScoreManager;
-import com.nadhirfarhansuseno.kajitsuokirumono.core.systems.CoinDropSystem;
+import com.nadhirfarhansuseno.kajitsuokirumono.core.managers.ShopManager;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.systems.CollisionSystem;
+import com.nadhirfarhansuseno.kajitsuokirumono.core.systems.CoinDropSystem;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.systems.DifficultySystem;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.systems.PotionSystem;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.systems.SpawnSystem;
 import com.nadhirfarhansuseno.kajitsuokirumono.core.systems.StatDegradationSystem;
 import com.nadhirfarhansuseno.kajitsuokirumono.shared.enums.PotionType;
-import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.FruitHitEvent;
 import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.FruitSliceEvent;
 import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.PlayerStats;
 import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.RewardEvent;
@@ -44,12 +43,14 @@ public class GameSession {
     private static final double RED_BOMB_RATIO = 0.20;
     private static final double POTION_SPAWN_CHANCE = 0.08;
 
+    // Sistem nyawa
     public static final int START_LIVES = 3;
     public static final int MAX_LIVES = 5;
 
+    // Peluang hati muncul per gelombang (hanya kalau nyawa belum penuh).
     private static final double HEART_SPAWN_CHANCE = 0.12;
     private static final double HEART_SPAWN_CHANCE_LOW_LIVES = 0.22;
-
+    // Kalau sudah lama tidak ada hati, peluangnya dinaikkan (pity timer).
     private static final double HEART_PITY_SECONDS = 18.0;
     private static final double HEART_PITY_CHANCE = 0.50;
 
@@ -57,8 +58,8 @@ public class GameSession {
     private static final double FRENZY_SPAWN_INTERVAL_MULTIPLIER = 0.6;
     public static final double COMBO_WINDOW = 2.0;
 
-    private static final int SCREEN_WIDTH = GameConfig.VIRTUAL_WIDTH;
-    private static final int SCREEN_HEIGHT = GameConfig.VIRTUAL_HEIGHT;
+    private static final int SCREEN_WIDTH = 1280;
+    private static final int SCREEN_HEIGHT = 720;
     private static final int MIN_SPAWN_DISTANCE = 100;
     private static final int SPAWN_MARGIN = 60;
 
@@ -72,6 +73,7 @@ public class GameSession {
     private final CollisionSystem collisionSystem;
     private final SpawnSystem spawnSystem;
     private final StatDegradationSystem statDegradationSystem;
+    private final ShopManager shopManager;
 
     private final PlayerStats playerStats;
 
@@ -81,7 +83,6 @@ public class GameSession {
 
     private final List<RewardEvent> pendingRewardEvents;
     private final List<FruitSliceEvent> pendingFruitSliceEvents;
-    private final List<FruitHitEvent> pendingHitEvents;
 
     private final Random random;
 
@@ -109,12 +110,17 @@ public class GameSession {
         this.scoreManager = new ScoreManager(potionSystem);
         this.coinDropSystem = new CoinDropSystem();
         this.difficultySystem = new DifficultySystem();
-        this.bladeManager = new BladeManager(playerStats.getSpeed());
+        this.bladeManager = new BladeManager();
         this.collisionSystem = new CollisionSystem();
         this.spawnSystem = new SpawnSystem();
 
         this.statDegradationSystem =
                 new StatDegradationSystem(playerStats);
+
+        this.shopManager = new ShopManager(
+                coinManager,
+                playerStats
+        );
 
         this.fruits = new ArrayList<>();
         this.hitFruitsThisStroke = new HashSet<>();
@@ -122,9 +128,10 @@ public class GameSession {
 
         this.pendingRewardEvents = new ArrayList<>();
         this.pendingFruitSliceEvents = new ArrayList<>();
-        this.pendingHitEvents = new ArrayList<>();
 
         this.random = new Random();
+
+        this.bladeManager.setSpeedLevel(playerStats.getSpeed());
 
         this.lives = START_LIVES;
         this.timeSinceLastHeart = 0;
@@ -202,11 +209,12 @@ public class GameSession {
     }
 
     private boolean shouldSpawnHeart() {
-
+        // Nyawa penuh: tidak perlu hati lagi.
         if (lives >= MAX_LIVES) {
             return false;
         }
 
+        // Jangan numpuk: cukup satu hati di layar.
         for (Fruit fruit : fruits) {
             if (fruit instanceof HeartItem && !fruit.isSliced()) {
                 return false;
@@ -350,6 +358,7 @@ public class GameSession {
         addFruit(spawnedFruit);
     }
 
+
     private int getNormalFruitDurability(int level) {
         if (level >= 6) return 1;
         if (level >= 2) return 2;
@@ -418,36 +427,46 @@ public class GameSession {
 
     public void processSlicingPoints(
             List<Point> points,
-            boolean newStroke,
             boolean mousePressed
     ) {
         if (gameOver) {
             return;
         }
 
-        Blade blade = bladeManager.getBlade();
+        if (!mousePressed) {
+            Blade blade = bladeManager.getBlade();
 
-        if (points != null) {
-            for (int i = 0; i < points.size(); i++) {
-                Point point = points.get(i);
+            bladeManager.update(
+                    0,
+                    blade.getX(),
+                    blade.getY(),
+                    false
+            );
 
-                if (i == 0 && (newStroke || !blade.isActive())) {
-                    hitFruitsThisStroke.clear();
-                    bladeManager.beginStroke(point);
-                }
-
-                bladeManager.moveTo(point);
-                checkCollisions();
-
-                if (gameOver) {
-                    return;
-                }
-            }
+            hitFruitsThisStroke.clear();
+            return;
         }
 
-        if (!mousePressed) {
-            bladeManager.endStroke();
-            hitFruitsThisStroke.clear();
+        if (points == null || points.isEmpty()) {
+            return;
+        }
+
+        Point firstPoint = points.get(0);
+
+        bladeManager.update(
+                0,
+                firstPoint.x,
+                firstPoint.y,
+                true
+        );
+
+        for (Point point : points) {
+            bladeManager.processMovementPoint(point);
+            checkCollisions();
+
+            if (gameOver) {
+                break;
+            }
         }
     }
 
@@ -463,6 +482,7 @@ public class GameSession {
 
         double slashLength = Math.hypot(slashX, slashY);
 
+        // Arah gerakan kedua belahan tegak lurus dengan tebasan.
         double splitDirectionX = 1.0;
         double splitDirectionY = 0.0;
 
@@ -491,6 +511,8 @@ public class GameSession {
                 continue;
             }
 
+            // Speed upgrade controls how frequently the blade can register a hit.
+            // One successful fruit hit consumes one cooldown; denied hits remain retryable.
             if ((fruit instanceof NormalFruit || fruit instanceof ToughFruit)
                     && !bladeManager.canSlice()) {
                 continue;
@@ -509,10 +531,6 @@ public class GameSession {
                     );
 
                     rewardFruit(normalFruit);
-                } else {
-                    pendingHitEvents.add(
-                            new FruitHitEvent(fruit.getX(), fruit.getY(), false)
-                    );
                 }
 
             } else if (fruit instanceof ToughFruit toughFruit) {
@@ -526,10 +544,6 @@ public class GameSession {
                     );
 
                     rewardFruit(toughFruit);
-                } else {
-                    pendingHitEvents.add(
-                            new FruitHitEvent(fruit.getX(), fruit.getY(), true)
-                    );
                 }
 
             } else if (fruit instanceof PotionItem potionItem) {
@@ -546,7 +560,6 @@ public class GameSession {
             } else if (fruit instanceof Bomb bomb) {
 
                 if (bomb.isInstantGameOver()) {
-                    bomb.explode();
                     endGame();
 
                 } else {
@@ -571,18 +584,12 @@ public class GameSession {
             double directionY
     ) {
         Color color;
-        String name;
-        boolean armored;
 
         if (fruit instanceof NormalFruit normalFruit) {
             color = normalFruit.getColor();
-            name = normalFruit.getName();
-            armored = false;
 
         } else if (fruit instanceof ToughFruit toughFruit) {
             color = toughFruit.getColor();
-            name = toughFruit.getName();
-            armored = true;
 
         } else {
             return;
@@ -594,8 +601,6 @@ public class GameSession {
                         fruit.getY(),
                         fruit.getRadius(),
                         color,
-                        name,
-                        armored,
                         directionX,
                         directionY
                 )
@@ -622,6 +627,7 @@ public class GameSession {
 
                     hitFruitsThisStroke.add(fruit);
 
+                    // Arah potongan menjauh dari pusat ledakan.
                     double directionX =
                             normalFruit.getX() - explosionX;
 
@@ -718,9 +724,7 @@ public class GameSession {
         return combo < 2 ? 0 : combo;
     }
 
-    public int getComboCount() {
-        return comboCount;
-    }
+    public int getComboCount() { return comboCount; }
 
     public double getComboRemainingTime() {
         return Math.max(0, comboTimer);
@@ -733,18 +737,6 @@ public class GameSession {
         pendingRewardEvents.clear();
 
         return events;
-    }
-
-    public List<FruitHitEvent> consumeHitEvents() {
-        List<FruitHitEvent> events = new ArrayList<>(pendingHitEvents);
-
-        pendingHitEvents.clear();
-
-        return events;
-    }
-
-    public int getDifficultyIndex() {
-        return difficultySystem.getDifficultyLevel().ordinal();
     }
 
     public List<FruitSliceEvent> consumeFruitSliceEvents() {
@@ -779,6 +771,10 @@ public class GameSession {
         return fruits;
     }
 
+    public SpawnSystem getSpawnSystem() {
+        return spawnSystem;
+    }
+
     public PotionSystem getPotionSystem() {
         return potionSystem;
     }
@@ -791,12 +787,36 @@ public class GameSession {
         return coinManager;
     }
 
+    public CoinDropSystem getCoinDropSystem() {
+        return coinDropSystem;
+    }
+
     public InventoryManager getInventoryManager() {
         return inventoryManager;
     }
 
+    public DifficultySystem getDifficultySystem() {
+        return difficultySystem;
+    }
+
+    public BladeManager getBladeManager() {
+        return bladeManager;
+    }
+
+    public CollisionSystem getCollisionSystem() {
+        return collisionSystem;
+    }
+
     public PlayerStats getPlayerStats() {
         return playerStats;
+    }
+
+    public StatDegradationSystem getStatDegradationSystem() {
+        return statDegradationSystem;
+    }
+
+    public ShopManager getShopManager() {
+        return shopManager;
     }
 
     public int getLives() {

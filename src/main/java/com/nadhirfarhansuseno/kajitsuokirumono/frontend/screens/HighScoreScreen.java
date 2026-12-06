@@ -4,6 +4,7 @@ import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.AnimatedBackg
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.Button;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.CuteUI;
 
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
@@ -44,6 +45,7 @@ public class HighScoreScreen implements Screen {
 
         int best = screenManager.getHighScore();
 
+        // Bintang melayang di atas kartu skor
         double bob = Math.sin(time * 3.0) * 4;
         CuteUI.drawStar(g, 640, 290 + bob, 36, new Color(255, 211, 92), Color.WHITE);
         CuteUI.drawSparkle(g, 592, 276 - bob, 8, new Color(255, 190, 75));

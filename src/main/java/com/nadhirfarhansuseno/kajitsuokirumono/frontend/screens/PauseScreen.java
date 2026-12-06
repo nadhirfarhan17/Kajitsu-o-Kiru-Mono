@@ -1,6 +1,5 @@
-package com.nadhirfarhansuseno.kajitsuokirumono.frontend.screens;
 
-import com.nadhirfarhansuseno.kajitsuokirumono.shared.models.GameConfig;
+package com.nadhirfarhansuseno.kajitsuokirumono.frontend.screens;
 
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.Button;
 import com.nadhirfarhansuseno.kajitsuokirumono.frontend.components.AnimatedBackground;
@@ -41,7 +40,7 @@ public class PauseScreen implements Screen {
     private void createButtons() {
         int buttonWidth = 280;
         int buttonHeight = 50;
-        int centerX = (GameConfig.VIRTUAL_WIDTH - buttonWidth) / 2;
+        int centerX = (1280 - buttonWidth) / 2;
 
         buttons.add(new Button(
                 centerX, 350, buttonWidth, buttonHeight,
@@ -95,7 +94,7 @@ public class PauseScreen implements Screen {
         );
 
         graphics.setColor(BACKGROUND_COLOR);
-        graphics.fillRect(0, 0, GameConfig.VIRTUAL_WIDTH, GameConfig.VIRTUAL_HEIGHT);
+        graphics.fillRect(0, 0, 1280, 720);
         background.renderOverlay(graphics);
 
         drawTitle(graphics);
@@ -121,7 +120,7 @@ public class PauseScreen implements Screen {
 
         g2d.drawString(
                 title,
-                (GameConfig.VIRTUAL_WIDTH - textWidth) / 2,
+                (1280 - textWidth) / 2,
                 270
         );
 
@@ -138,7 +137,7 @@ public class PauseScreen implements Screen {
 
         g2d.drawString(
                 subtitle,
-                (GameConfig.VIRTUAL_WIDTH - textWidth) / 2,
+                (1280 - textWidth) / 2,
                 310
         );
     }
